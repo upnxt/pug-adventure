@@ -1,0 +1,88 @@
+# Pug head, modelled on photos of the real one. Origin is the top of the neck.
+# +X is forward, Z is up. Separate parts so the game can move the jaw, ears,
+# eyes and tongue. Fur colours and markings are painted in src/pug/coat.js.
+def blob(rx, ry, rz, x, y, z) = sphere(1, segs=32, rings=20) | scale(rx, ry, rz) | move(x, y, z)
+
+# Broad skull, flat between the ears, full cheeks, a raised brow over each eye
+skull = union([
+  blob(0.230, 0.270, 0.215, 0.10, 0, 0.115),
+  blob(0.160, 0.205, 0.120, 0.09, 0, 0.225),
+  blob(0.165, 0.135, 0.145, 0.12, 0.140, 0.010),
+  blob(0.165, 0.135, 0.145, 0.12, -0.140, 0.010),
+  blob(0.070, 0.085, 0.050, 0.228, 0.105, 0.195),
+  blob(0.070, 0.085, 0.050, 0.228, -0.105, 0.195)
+]) | remesh(voxel_size=0.040) | smooth(80) | mat("coat", color=(0.88, 0.78, 0.64), roughness=0.9)
+
+# Wide muzzle. The lips hang down each side, leaving an arch the chin sits in:
+# that arch is the frown.
+def chunk(rx, ry, rz, x, y, z) = sphere(1, segs=14, rings=9) | scale(rx, ry, rz) | move(x, y, z)
+# Markings are their own shapes, so their edges stay clean
+patches = union([
+  chunk(0.066, 0.100, 0.098, 0.2420, 0.1380, 0.094),
+  chunk(0.066, 0.100, 0.098, 0.2424, -0.1380, 0.0943),
+  chunk(0.080, 0.130, 0.080, 0.2500, 0.0013, 0.045)
+]) | mat("mask", color=(0.17, 0.14, 0.14), roughness=0.85)
+# Thumbprint on the forehead and two worried little brows
+def brow(s) = chunk(0.014, 0.030, 0.0125, 0, 0, 0) | rot(s * -24, -35, s * 22) | move(0.2905, s * 0.092, 0.2165)
+thumb = union([chunk(0.0095, 0.036, 0.040, 0, 0, 0) | rot(0, -38, 0) | move(0.2590, 0, 0.268), brow(1), brow(-1)])
+  | mat("thumb", color=(0.6, 0.5, 0.4), roughness=0.9)
+
+muzzle = union([
+  chunk(0.098, 0.096, 0.060, 0.2880, 0.0011, 0.034),
+  chunk(0.098, 0.078, 0.082, 0.2800, 0.0700, -0.008),
+  chunk(0.098, 0.078, 0.082, 0.2807, -0.0700, -0.0083)
+]) | mat("mask", color=(0.17, 0.14, 0.14), roughness=0.85)
+
+# The thick roll that arches over the nose and runs down beside the muzzle
+roll = tube([(0.334 - 0.115 * (i / 5) * (i / 5), 0.122 * sin(i / 5 * 1.45), 0.112 - 0.105 * (1 - cos(i / 5 * 1.45))) for i in range(-5, 6)], r=0.024)
+  | smooth(80) | mat("mask", color=(0.17, 0.14, 0.14), roughness=0.85)
+
+nose = union([blob(0.024, 0.040, 0.024, 0.376, 0, 0.072), blob(0.020, 0.022, 0.022, 0.378, 0, 0.057)])
+  | remesh(voxel_size=0.012) | smooth(80) | mat("nose", color=(0.15, 0.15, 0.165), roughness=0.5)
+nostrils = union([blob(0.005, 0.008, 0.005, 0.3945, 0.021, 0.065), blob(0.005, 0.008, 0.005, 0.3945, -0.021, 0.065)])
+  | smooth(80) | mat("nostril", color=(0.03, 0.03, 0.035), roughness=0.8)
+
+# Big soft puppy eyes: mostly pupil, a warm brown edge, a large highlight.
+# Pivots are at the centres so a blink is a squash.
+def eye_part(s, r, out, up=0) = sphere(r, segs=48, rings=32) | move(0.249 + out * 0.955, s * (0.147 + out * 0.28), 0.106 + out * 0.06 + up)
+def eye(s) = eye_part(s, 0.0720, 0) | smooth(80) | mat("eye_rim", color=(0.07, 0.045, 0.04), roughness=0.12)
+def iris(s) = eye_part(s, 0.0656, 0.0120) | smooth(80) | mat("iris", color=(0.36, 0.18, 0.09), roughness=0.08)
+def pupil(s) = eye_part(s, 0.0585, 0.0225, 0.0045) | smooth(80) | mat("pupil", color=(0.06, 0.035, 0.03), roughness=0.05)
+def glint(s) = union([blob(0.008, 0.018, 0.019, 0.321, s * 0.166 + 0.018, 0.136), blob(0.006, 0.009, 0.009, 0.328, s * 0.166 - 0.020, 0.088)])
+  | smooth(80) | mat("glint", color=(1, 1, 1), roughness=0.2, emissive=(0.9, 0.9, 0.9))
+eye_L = eye(1) | pivot((0.249, 0.147, 0.106))
+eye_R = eye(-1) | pivot((0.249, -0.147, 0.106))
+iris_L = iris(1) | pivot((0.249, 0.147, 0.106))
+iris_R = iris(-1) | pivot((0.249, -0.147, 0.106))
+pupil_L = pupil(1) | pivot((0.249, 0.147, 0.106))
+pupil_R = pupil(-1) | pivot((0.249, -0.147, 0.106))
+glint_L = glint(1) | pivot((0.249, 0.147, 0.106))
+glint_R = glint(-1) | pivot((0.249, -0.147, 0.106))
+
+# Large soft ears: out from the top corners of the head, then folding down
+def leaf(z, w, t, dx, dy) = (z, [(dx + w * cos(2 * pi * i / 10), dy + t * sin(2 * pi * i / 10)) for i in range(10)])
+def ear(s) = loft([
+  leaf(-0.215, 0.026, 0.010, 0.040, s * 0.066),
+  leaf(-0.190, 0.058, 0.014, 0.034, s * 0.070),
+  leaf(-0.130, 0.082, 0.017, 0.020, s * 0.070),
+  leaf(-0.065, 0.094, 0.019, 0.008, s * 0.054),
+  leaf(-0.020, 0.096, 0.024, 0.000, s * 0.026),
+  leaf(0.006, 0.086, 0.030, 0.000, 0),
+  leaf(0.022, 0.056, 0.016, 0.000, s * -0.012)
+], segs=10) | smooth(80) | rot(s * 12, -10, s * -40) | move(0.110, s * 0.205, 0.288) | mat("ear", color=(0.085, 0.075, 0.08), roughness=0.8)
+ear_L = ear(1) | pivot((0.110, 0.185, 0.288))
+ear_R = ear(-1) | pivot((0.110, -0.185, 0.288))
+
+# The chin fills the arch and sits just past the lips: a slight underbite
+jaw = chunk(0.160, 0.085, 0.042, 0.2150, 0, -0.068) | mat("mask", color=(0.17, 0.14, 0.14), roughness=0.85) | pivot((0.13, 0, -0.03))
+chin = chunk(0.078, 0.056, 0.046, 0.3060, 0, -0.058) | mat("chin", color=(0.75, 0.7, 0.66), roughness=0.85) | pivot((0.13, 0, -0.03))
+
+# Tiny rounded bottom teeth, like seed pearls. At rest only the tips show.
+def tooth(y, r) = blob(r * 0.8, r, r * 1.25, 0.3735 - 5.0 * y * y, y, -0.0215 - 9.0 * y * y)
+teeth = union([tooth(-0.0255, 0.0052), tooth(-0.0150, 0.0046), tooth(-0.0050, 0.0046), tooth(0.0050, 0.0046), tooth(0.0150, 0.0046), tooth(0.0255, 0.0052)])
+  | smooth(80) | mat("tooth", color=(0.97, 0.95, 0.90), roughness=0.35) | pivot((0.13, 0, -0.03))
+tongue = blob(0.100, 0.046, 0.011, 0.245, 0, -0.030) | smooth(80) | mat("tongue", color=(0.88, 0.46, 0.50), roughness=0.5) | pivot((0.20, 0, -0.030))
+
+# Beauty marks, one on each cheek
+def mark(s) = blob(0.006, 0.0065, 0.0115, 0.2465, s * 0.225, 0.010) | rot(0, 0, 0)
+marks = union([mark(1), mark(-1)]) | smooth(80) | mat("mark", color=(0.17, 0.14, 0.14), roughness=0.9)

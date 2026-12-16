@@ -1,0 +1,19 @@
+{
+  "name": "pug-adventure",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "dev": "vite",
+    "build": "vite build",
+    "models": "scripts/build-models.sh"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "sculta-3d": "^0.4.7",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}

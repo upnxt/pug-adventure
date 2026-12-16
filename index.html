@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe0d8">
+<title>Pug Adventure</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/game/game.css">
+</head>
+<body>
+<!-- Made for children who can't read yet: nothing on screen is written in words.
+     Labels here are for screen readers. -->
+<canvas id="stage" aria-label="A pug exploring"></canvas>
+<div id="lids" aria-hidden="true"></div>
+
+<div id="thought" class="bubble" aria-hidden="true"></div>
+<div id="speech" class="bubble" aria-hidden="true"></div>
+<p id="news" role="status"></p>
+
+<svg id="finger" viewBox="0 0 64 80" aria-hidden="true">
+  <circle class="ripple" cx="22" cy="8" r="18"/>
+  <path d="M16 12a6 6 0 0 1 12 0v22l3-1a6 6 0 0 1 8 3 6 6 0 0 1 8 3 6 6 0 0 1 8 6v13c0 12-8 20-20 20h-4c-8 0-13-4-17-10L4 52c-3-5 3-10 8-6l4 4z"/>
+</svg>
+
+<button id="book-button" aria-expanded="false" aria-controls="book">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path class="cover" d="M6 10c6-3 12-3 18 1 6-4 12-4 18-1v28c-6-3-12-3-18 1-6-4-12-4-18-1z"/>
+    <path class="spine" d="M24 11v28"/>
+    <g class="paw"><ellipse cx="33.500" cy="27" rx="3.600" ry="3"/><circle cx="29" cy="22.500" r="1.600"/><circle cx="32" cy="20" r="1.600"/><circle cx="35.500" cy="20" r="1.600"/><circle cx="38.300" cy="22.700" r="1.600"/></g>
+  </svg>
+</button>
+<button id="mute" aria-label="Sound off" aria-pressed="false">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path class="horn" d="M8 19v10h7l10 8V11l-10 8z"/>
+    <path class="waves" d="M31 18c3 3.500 3 8.500 0 12M36.500 13c6 6 6 16 0 22"/>
+    <path class="cross" d="M32 19l10 10M42 19L32 29"/>
+  </svg>
+</button>
+<button id="music" aria-label="Music off" aria-pressed="false">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path class="note" d="M18 35V13l19-4v21"/><ellipse class="dot" cx="13.500" cy="35" rx="5" ry="4"/><ellipse class="dot" cx="32.500" cy="30" rx="5" ry="4"/>
+    <path class="cross" d="M8 8l32 32"/>
+  </svg>
+</button>
+<section id="book" aria-label="Nose Book" hidden></section>
+
+<button id="sniff" aria-label="Big sniff">
+  <svg class="whiffs" viewBox="0 0 60 40" aria-hidden="true"><path d="M8 28c8 6 12-6 20-2"/><path d="M4 16c9 6 14-7 24-2"/><path d="M12 5c6 4 10-4 17-1"/></svg>
+  <img id="sniff-nose" alt="">
+</button>
+
+<dialog id="ending" aria-label="The end for now. More to come.">
+  <div class="scene"><img id="ending-pug" alt=""><i class="arrow"></i><img id="ending-swirl" alt=""></div>
+  <div id="ending-stickers"></div>
+  <button id="again" aria-label="Keep exploring" autofocus>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg>
+  </button>
+</dialog>
+
+<div id="fade"></div>
+<script type="module" src="/src/game/main.js"></script>
+</body>
+</html>

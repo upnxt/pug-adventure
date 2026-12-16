@@ -1,0 +1,221 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createPaths } from './paths.js';
+
+const GIRTH = 0.36;
+const unseen = new THREE.MeshBasicMaterial({ visible: false });
+
+/** Every model from every place, by name. */
+export async function loadKit() {
+  const loader = new GLTFLoader();
+  const files = await Promise.all(['yard', 'street', 'park', 'shops', 'farm', 'ocean'].map((n) => loader.loadAsync(`./models/${n}.glb`)));
+  const kit = new THREE.Group();
+  for (const { scene } of files) {
+    scene.traverse((o) => {
+      if (/_bite[1-9]$/.test(o.name)) o.visible = false; // food starts whole
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.material.flatShading = true;
+      o.material.envMapIntensity = 0.6;
+    });
+    kit.add(scene);
+  }
+  // The same plane, but better
+  const golden = kit.getObjectByName('plane').clone();
+  golden.name = 'goldplane';
+  repaint(golden, { plane: '#ffcf33', plane_red: '#ff9f1c', plane_grey: '#fff1b8' });
+  golden.traverse((o) => {
+    if (!o.isMesh || o.material.name === 'plane_glass') return;
+    o.material.roughness = 0.25;
+    o.material.emissive.set('#a86a00');
+    o.material.emissiveIntensity = 0.45;
+  });
+  kit.add(golden);
+  return kit;
+}
+
+/**
+ * Somewhere the pug can be. Subclasses lay it out in their constructor, then
+ * call ready(). `outside` is what beyond.js puts past the edges. They can also have:
+ *   special   what happens at a thing, by id, instead of a plain sniff
+ *   update    called every frame
+ *   heightAt  where the ground is
+ *   arrived   called each time the pug comes here
+ *   ambient   light from all around, if it isn't plain daylight: { sky, ground, strength }
+ */
+export class Place extends THREE.Group {
+  things = {};
+  tappable = [];
+  solids = new Map();
+  special = {};
+
+  constructor(kit, game) {
+    super();
+    Object.assign(this, { kit, game });
+  }
+
+  heightAt() {
+    return 0;
+  }
+
+  /** The top of whatever's there, for things that land or float. */
+  surfaceAt(x, z) {
+    return this.heightAt(x, z);
+  }
+
+  update() {}
+
+  put(name, x, z, turn = 0, scale = 1) {
+    const copy = this.kit.getObjectByName(name).clone();
+    copy.position.set(x, this.heightAt(x, z), z);
+    copy.rotation.y = turn;
+    copy.scale.setScalar(scale);
+    this.add(copy);
+    return copy;
+  }
+
+  /** A block of ground: x and z are its middle, y its surface. */
+  slab(w, d, x, z, top, side, y = 0) {
+    const t = matte(top), s = matte(side);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), [s, s, t, s, s, s]);
+    mesh.position.set(x, y - 0.35, z);
+    mesh.receiveShadow = true;
+    mesh.userData.slab = { w, d, x, z, y, color: top };
+    this.add(mesh);
+    return mesh;
+  }
+
+  /** A flat many-sided patch, for lawns and puddles. */
+  patch(x, z, size, color, y = 0.004) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), matte(color));
+    m.position.set(x, y, z);
+    m.scale.set(size * 1.25, 1, size);
+    m.rotation.y = x;
+    m.receiveShadow = true;
+    this.add(m);
+  }
+
+  /**
+   * Things to tap: { at: [x, z], model, turn, reach, tap: [radius, height], solid, box }
+   * reach is how far from its middle the pug stops, so the nose lands on it.
+   * stand is an exact spot instead, when it matters how it looks. via is somewhere
+   * to go first when coming from the left, to keep out of trouble.
+   */
+  addThings(defs) {
+    for (const [id, t] of Object.entries(defs)) {
+      const [x, z] = t.at;
+      const object = t.model === null ? null : this.put(t.model ?? id, x, z, t.turn);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(t.tap[0], 10, 8), unseen);
+      hit.position.set(x, t.tap[1], z);
+      hit.userData.thing = id;
+      this.add(hit);
+      this.tappable.push(hit);
+      this.things[id] = { id, x, z, reach: t.reach, stand: t.stand, via: t.via, object, hit };
+      if (t.solid) this.solids.set(id, { x, z, r: t.solid });
+      if (t.box) this.solids.set(id, { x, z, hx: t.box[0], hz: t.box[1] });
+    }
+  }
+
+  /** Work out where the pug fits. Call again whenever something solid moves. */
+  ready() {
+    this.paths = createPaths(this.bounds, [...this.solids.values()], GIRTH);
+  }
+
+  moveThing(id, x, z, height) {
+    const t = this.things[id];
+    Object.assign(t, { x, z });
+    t.hit.position.set(x, height ?? t.hit.position.y, z);
+  }
+
+  /** Take something out of the world, so it can't be tapped again. */
+  retire(id) {
+    const { hit } = this.things[id];
+    this.remove(hit);
+    this.tappable = this.tappable.filter((h) => h !== hit);
+  }
+
+  /**
+   * Eat something a mouthful at a time. Call with 0 to 1 as it goes: each bite
+   * shows the next _bite model and sends crumbs flying. With `leave`, the last
+   * stage stays behind.
+   */
+  eat(object, progress, { leave = false, crumbs, sound = null }) {
+    const stages = object.children.filter((c) => /_bite\d$/.test(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+    const bites = leave ? stages.length - 1 : stages.length;
+    const stage = Math.min(bites, Math.floor(THREE.MathUtils.clamp(progress / 0.694, 0, 1) * bites + 0.001));
+    if (stage === (object.userData.stage ?? 0)) return;
+    object.userData.stage = stage;
+    stages.forEach((c, i) => { c.visible = i === stage; });
+    if (stage >= stages.length) object.visible = false;
+    const at = object.getWorldPosition(new THREE.Vector3()).setY(0.14);
+    for (const color of crumbs) this.game.fx.crumbs.emit(7, at, new THREE.Vector3(0, 1.7, 0), { wild: 2.2, life: 0.75, color });
+    if (sound) this.game.sound.play('munch', { pitch: sound });
+  }
+
+  /** How loud something is from where the pug stands, 0 to 1. */
+  loudness(x, z, reach = 9) {
+    const { x: px, z: pz } = this.game.pug.position;
+    return THREE.MathUtils.clamp(1 - Math.hypot(px - x, pz - z) / reach, 0, 1) ** 1.5;
+  }
+
+  /** The best free spot to stand so the pug's nose reaches a thing. */
+  standBy(id, from) {
+    const t = this.things[id];
+    if (t.stand) return t.stand;
+    let best = null;
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const p = { x: t.x + Math.cos(a) * t.reach, z: t.z + Math.sin(a) * t.reach };
+      const far = Math.hypot(p.x - from.x, p.z - from.z);
+      if (this.paths.free(p.x, p.z) && (!best || far < best.far)) best = { ...p, far };
+    }
+    return best ?? { x: t.x, z: t.z };
+  }
+
+  /** Tufts of grass in a rectangle, keeping clear of solids and anything in `avoid` ([x, z, r]). */
+  grass(count, { minX, maxX, minZ, maxZ }, avoid = []) {
+    const random = seeded(7);
+    const spots = [];
+    for (let tries = 0; spots.length < count && tries < count * 20; tries++) {
+      const x = minX + random() * (maxX - minX), z = minZ + random() * (maxZ - minZ);
+      const taken = avoid.some(([ax, az, r]) => Math.hypot(x - ax, z - az) < r)
+        || [...this.solids.values()].some((s) => (s.r !== undefined
+          ? Math.hypot(x - s.x, z - s.z) < s.r + 0.1
+          : Math.abs(x - s.x) < s.hx + 0.1 && Math.abs(z - s.z) < s.hz + 0.1));
+      if (taken) continue;
+      for (let k = 0; k < 3; k++) spots.push([x + (random() - 0.5) * 0.16, z + (random() - 0.5) * 0.16, 0.7 + random() * 0.7]);
+    }
+    const tuft = new THREE.ConeGeometry(0.035, 0.17, 3).translate(0, 0.08, 0);
+    const mesh = new THREE.InstancedMesh(tuft, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), spots.length);
+    const m = new THREE.Object3D(), c = new THREE.Color();
+    spots.forEach(([x, z, s], i) => {
+      m.position.set(x, 0, z);
+      m.rotation.set((random() - 0.5) * 0.5, random() * 6, (random() - 0.5) * 0.5);
+      m.scale.setScalar(s);
+      m.updateMatrix();
+      mesh.setMatrixAt(i, m.matrix);
+      mesh.setColorAt(i, c.set(i % 3 ? '#79a850' : '#b4d884'));
+    });
+    mesh.receiveShadow = true;
+    this.add(mesh);
+  }
+}
+
+export const matte = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+
+export function seeded(n) {
+  return () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
+}
+
+/** Give a model its own colours, by material name. */
+export function repaint(object, colors) {
+  object.traverse((o) => {
+    const color = o.isMesh && colors[o.material.name];
+    if (!color) return;
+    o.material = o.material.clone();
+    o.material.color.set(color);
+  });
+}

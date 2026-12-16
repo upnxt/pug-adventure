@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pug viewer</title>
+<link rel="stylesheet" href="/src/viewer.css">
+</head>
+<body>
+<canvas id="stage" aria-label="A pug on a lawn. Tap the grass to send it there, tap the pug to pat it."></canvas>
+<p id="hint">Tap the grass to trot there. Tap the pug to pat it. Drag to look around.</p>
+<nav aria-label="Pug actions">
+  <button data-do="sniff">Sniff</button>
+  <button data-do="stinky">Sniff something strong</button>
+  <button data-do="sneeze">Sneeze</button>
+  <button data-do="excite">Get excited</button>
+  <button data-do="bigSniff">Big sniff</button>
+  <button data-do="dig">Dig</button>
+  <button data-do="eat">Eat</button>
+  <button data-do="shake">Shake</button>
+  <button data-do="spin">Spin</button>
+  <button data-do="plane">Plane!</button>
+  <button data-do="wallow">Roll about</button>
+  <button data-do="wool">Wool</button>
+  <button data-do="honey">Honey</button>
+  <button data-do="belly">Sleep</button>
+  <button data-do="back">Sleep on its back</button>
+  <button data-do="trot" aria-pressed="false">Trot in circles</button>
+</nav>
+<script type="module" src="/src/viewer.js"></script>
+</body>
+</html>

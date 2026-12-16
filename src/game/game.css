@@ -1,0 +1,113 @@
+:root { --ink: #3a2f2c; --paper: #fff8ea; --red: #d9473f; --shadow: #cdbfae; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe0d8; overscroll-behavior: none; }
+body { color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+img { -webkit-user-drag: none; }
+svg { display: block; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+#stage { display: block; width: 100%; height: 100%; touch-action: none; }
+#news { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#fade { position: fixed; inset: 0; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .35s; }
+#fade.on { opacity: 1; }
+
+/* Things not found yet are shadows of themselves */
+.missing, #book li:not(.got) img { filter: brightness(0) sepia(1) opacity(.22); }
+
+button { display: grid; place-items: center; padding: 0; border: 0; background: var(--paper); color: inherit; cursor: pointer; transition: scale .12s; }
+button:active { scale: .92; }
+button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
+
+/* Bubbles: pictures only */
+.bubble {
+  position: fixed; translate: -50% calc(-100% - 20px); display: flex; align-items: center; gap: 4px; padding: 8px 14px;
+  border-radius: 34px; background: var(--paper); pointer-events: none; opacity: 0; scale: .5; transform-origin: 50% 120%; transition: opacity .15s, scale .25s cubic-bezier(.3, 1.6, .6, 1);
+}
+.bubble.on { opacity: 1; scale: 1; }
+.bubble img { width: 64px; height: 64px; display: block; }
+.bubble:has(img:nth-of-type(4)) img { width: 50px; height: 50px; }
+.bubble::before, .bubble::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); background: var(--paper); border-radius: 50%; }
+.bubble::before { width: 16px; height: 16px; bottom: -11px; margin-left: -10px; }
+.bubble::after { width: 9px; height: 9px; bottom: -22px; margin-left: -3px; }
+#speech::before { width: 22px; height: 22px; bottom: -8px; border-radius: 3px; rotate: 45deg; margin-left: -11px; }
+#speech::after { display: none; }
+
+.arrow { width: 30px; height: 26px; background: var(--red); clip-path: polygon(0 34%, 52% 34%, 52% 0, 100% 50%, 52% 100%, 52% 66%, 0 66%); animation: nudge .7s ease-in-out infinite alternate; }
+.heart { width: 34px; height: 31px; background: #ff5fa2; clip-path: path("M17 31C6 23 0 17 0 9.500 0 4 4 0 9 0c3.500 0 6.500 2 8 5 1.500-3 4.500-5 8-5 5 0 9 4 9 9.500C34 17 28 23 17 31z"); animation: beat .6s ease-in-out infinite alternate; }
+.no { width: 34px; height: 34px; background: var(--red); clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); animation: beat .3s ease-in-out infinite alternate; }
+@keyframes nudge { to { transform: translateX(5px); } }
+@keyframes beat { to { transform: scale(1.18); } }
+
+#finger { position: fixed; left: -26px; top: -10px; width: 76px; opacity: 0; pointer-events: none; overflow: visible; transition: opacity .3s; }
+#finger.on { opacity: 1; }
+#finger path { fill: var(--paper); animation: tap 1.1s ease-in-out infinite; transform-origin: 40px 76px; }
+#finger .ripple { stroke: var(--paper); stroke-width: 5; transform-origin: 22px 8px; animation: ripple 1.1s ease-out infinite; }
+#finger.hold path { animation: press 2.6s ease-in-out infinite; }
+#finger.hold .ripple { animation: fill 2.6s linear infinite; }
+#finger.slide path { animation: slide 2.2s ease-in-out infinite; }
+#finger.slide .ripple { animation: none; opacity: 0; }
+@keyframes slide { 0%, 100% { transform: translateX(-62px) rotate(-8deg); } 50% { transform: translateX(62px) rotate(8deg); } }
+@keyframes tap { 0%, 100% { transform: rotate(10deg) translateY(8px); } 45% { transform: none; } }
+@keyframes ripple { 0%, 40% { transform: scale(.2); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes press { 0%, 100% { transform: rotate(10deg) translateY(10px); } 18%, 82% { transform: none; } }
+@keyframes fill { 0%, 18% { transform: scale(.2); opacity: 0; } 24% { opacity: 1; } 80% { transform: scale(1.7); opacity: 1; } 90%, 100% { transform: scale(1.9); opacity: 0; } }
+
+#book-button { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; width: 68px; height: 68px; border-radius: 50%; background: conic-gradient(var(--red) var(--full, 0deg), #eadcc6 0); }
+#book-button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--paper); }
+#book-button svg { position: relative; width: 40px; stroke-width: 3; }
+#book-button .cover { fill: #8fc3dd; }
+#book-button .paw { fill: var(--ink); stroke: none; }
+#book-button.new { animation: gulp .5s; }
+@keyframes gulp { 40% { scale: 1.25; } }
+
+#mute { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; width: 56px; height: 56px; border-radius: 50%; }
+#music { position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 66px); left: 16px; width: 56px; height: 56px; border-radius: 50%; }
+#music svg { width: 32px; stroke-width: 4; }
+#music .dot { fill: var(--ink); }
+#music .cross { display: none; stroke: var(--red); stroke-width: 5; }
+#music[aria-pressed="true"] .cross { display: inline; }
+#music[aria-pressed="true"] :is(.note, .dot) { opacity: .35; }
+
+/* Its eyelids, when we're looking through them */
+#lids { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#lids::before, #lids::after { content: ""; position: absolute; left: -20%; right: -20%; height: 62%; background: #4a3a38; transition: translate .14s ease-in; }
+#lids::before { top: 0; border-radius: 0 0 50% 50% / 0 0 22% 22%; translate: 0 calc((var(--shut, 0) * .66 - 1.02) * 100%); }
+#lids::after { bottom: 0; border-radius: 50% 50% 0 0 / 22% 22% 0 0; translate: 0 calc((1.02 - var(--shut, 0) * .66) * 100%); }
+#mute svg { width: 34px; stroke-width: 4; }
+#mute .horn { fill: var(--ink); }
+#mute .cross { display: none; stroke: var(--red); stroke-width: 5; }
+#mute[aria-pressed="true"] .waves { display: none; }
+#mute[aria-pressed="true"] .cross { display: inline; }
+
+#book {
+  position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 80px); right: 16px; width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 210px); overflow: auto; padding: 14px; border-radius: 28px; background: var(--paper);
+}
+#book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#book ul + ul { margin-top: 14px; padding-top: 14px; border-top: 4px dotted #eadcc6; }
+#book li { aspect-ratio: 1; border-radius: 20px; padding: 7px; background: #f5ead6; }
+#book li.got { background: color-mix(in srgb, var(--smell) 34%, var(--paper)); }
+#book li img { width: 100%; height: 100%; display: block; }
+.flying { position: fixed; width: 72px; height: 72px; pointer-events: none; }
+
+#sniff { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; margin-left: -44px; width: 88px; height: 88px; border-radius: 50%; }
+/* Out of the way of its nose */
+.through-eyes #sniff { left: auto; right: 24px; margin: 0; }
+#sniff img { width: 76px; height: 76px; border-radius: 50%; background: #c6dff0; }
+#sniff .whiffs { position: absolute; left: 62px; top: -8px; width: 52px; stroke: #ff5fa2; stroke-width: 5; }
+#sniff .whiffs path { stroke-dasharray: 26; animation: whiff 1.8s linear infinite; }
+#sniff .whiffs path:nth-child(2) { stroke: #ffc21a; animation-delay: -.6s; }
+#sniff .whiffs path:nth-child(3) { stroke: #ff7a2f; animation-delay: -1.2s; }
+@keyframes whiff { from { stroke-dashoffset: -52; } to { stroke-dashoffset: 26; } }
+
+dialog { border: 0; border-radius: 36px; padding: 28px; width: min(420px, calc(100vw - 32px)); background: var(--paper); color: inherit; }
+dialog::backdrop { background: rgb(58 47 44 / .45); }
+.scene { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.scene img { width: 116px; height: 116px; }
+#ending-pug { border-radius: 50%; background: #c6dff0; }
+#ending-stickers { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 18px 0 22px; }
+#ending-stickers img { width: 100%; aspect-ratio: 1; display: block; }
+#again { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; background: var(--red); }
+#again svg { width: 48px; stroke: var(--paper); stroke-width: 6; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 4s !important; transition-duration: .01s !important; } }

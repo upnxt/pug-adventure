@@ -1,0 +1,51 @@
+# Pug Adventure
+
+**[Play it](https://upnxt.github.io/pug-adventure/)**
+
+A cozy isometric exploration game starring a pug who follows their nose. So far: the back yard, the street, the park, the shops, the farm and the ocean. Still to come: a forest at dusk, and home at night, where the amazing smell turns out to be the pug's own birthday cake.
+
+It's made for children who can't read yet, so nothing on screen is written in words. The pug and the cat think and talk in pictures, which are snapshots of the game's own models. Keep it that way when adding things. Names in `story.js` are only for screen readers.
+
+```bash
+npm install
+npm run dev
+```
+
+The game is at `/`. The pug on a turntable, with a button for every animation, is at `/viewer.html`. Every sound is at `/sounds.html`.
+
+Every push to `main` is tested, built and published by `.github/workflows/publish.yml`.
+
+There's a first-person view with no button for it: in development, run `__game.seeThroughEyes(true)` in the console. There, tapping and dragging still work, and so do the arrow keys or WASD. The space bar sniffs whatever's in front, or hops off the skateboard.
+
+| Where | What |
+|---|---|
+| `models/*.sculta` | The pug's shape: body, head, and tail, collar and tag |
+| `models/yard.sculta`, `street.sculta`, `park.sculta`, `shops.sculta`, `farm.sculta`, `ocean.sculta` | Everything in each place |
+| `models/rig.bd` | Skeleton and skin weights |
+| `src/game/story.js` | The smells and how finding them moves things along |
+| `src/game/place.js` | What every place can do: layout, things to tap, where the pug fits |
+| `src/game/yard.js`, `street.js`, `park.js`, `shops.js`, `farm.js`, `ocean.js` | Each place: where things go and what happens at them |
+| `src/game/animal.js`, `cat.js`, `bigdog.js`, `ducks.js`, `sheep.js`, `lamb.js`, `cow.js`, `hens.js` | The other animals and their moods |
+| `src/game/pugeyes.js` | Seeing through the pug's eyes: the camera, and looking around |
+| `src/game/beyond.js` | Neighbours, hills and sky past the edges of each place, for when you're down there |
+| `src/game/people.js` | Kids, grown-ups and grandma, who chase the pug and send it back to the start of the place if they catch it |
+| `src/game/merry.js` | The merry-go-round, and riding it |
+| `src/game/hydrant.js` | The fire hydrant, which bursts when it's sniffed |
+| `src/game/sea.js` | The beach and the water: how deep it is, waves, foam and ripples |
+| `src/game/fishing.js` | The rod on the dock, and tapping at the right moment |
+| `src/game/puppy.js` | The baby pugs, one in the yard's yellow boots and one in the street's mailbox, who follow and copy the big one |
+| `src/game/skating.js` | How a skateboard rolls, for the pug and for the baby on its mini one |
+| `src/game/squirrel.js` | Peeks from the yard's tree, gets chased, rides on the pug around the yard for up to five minutes |
+| `src/game/planes.js`, `treats.js` | Planes now and then, because the real pug hates them. Every fourth is golden and drops treats that make the pug faster |
+| `src/game/pictures.js`, `src/game/hud.js` | Picture snapshots, bubbles, the sticker book |
+| `src/game/main.js` | Taps, the big sniff, moving between places, the frame loop |
+| `src/pug/motions.js` | Every animation: trot, sniff, sneeze, dig, eat, bark, skateboard and more |
+| `src/sound/tunes.js`, `music.js` | A calm tune for each place, and the instruments that play them |
+| `src/sound/metal.js` | The skateboard's song, which is not calm. It's original: don't swap in a real band's song without a license |
+| `src/sound/samples.js` | Real recordings, with where each came from. `scripts/cut-sounds.py` cuts them out of `recordings/` |
+| `src/sound/synth.js` | Sounds made in code, and how loud each one is (`MIX`) |
+| `src/pug/tickle.js` | What makes the pug sneeze, and how often |
+| `src/pug/coat.js` | Fur colours and markings, matched to photos of the real pug |
+| `src/pug/pug.js` | Puts the model together and poses it |
+
+`npm run models` rebuilds `public/models` after a change in `models/`. It uses [sculta](https://github.com/wrong-nebula/sculta) (GPL) and [BoneDry](https://github.com/wrong-nebula/bonedry) (MIT). Neither is part of the built game.

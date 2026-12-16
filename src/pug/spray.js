@@ -1,0 +1,63 @@
+import * as THREE from 'three';
+
+const matrix = new THREE.Matrix4();
+const still = new THREE.Quaternion();
+const scale = new THREE.Vector3();
+const white = new THREE.Color('#ffffff');
+const shade = new THREE.Color();
+
+/** A pool of little blobs: sneezes, flying dirt, petals, water. */
+export class Particles extends THREE.InstancedMesh {
+  constructor(count, { color, size = 0.02, opacity = 1, gravity = 2.2, drag = 4, floor = 0.01, sticky = false }) {
+    super(
+      new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true, transparent: opacity < 1, opacity }),
+      count,
+    );
+    Object.assign(this, { size, gravity, drag, floor, sticky, next: 0, frustumCulled: false });
+    this.bits = Array.from({ length: count }, () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), age: 1, life: 1, size: 0 }));
+    for (let i = 0; i < count; i++) this.setColorAt(i, white);
+    this.update(0);
+  }
+
+  /** Throw `n` blobs from a point. `wild` is how much they scatter. `steady` ones all go at the speed asked for. */
+  emit(n, from, velocity, { wild = 1, life = 0.6, color = null, steady = false } = {}) {
+    for (let i = 0; i < n; i++) {
+      const which = this.next++ % this.bits.length;
+      const b = this.bits[which];
+      this.setColorAt(which, color ? shade.set(color) : white);
+      b.at.copy(from);
+      b.v.copy(velocity).multiplyScalar(steady ? 1 : 0.55 + Math.random() * 0.9);
+      b.v.x += (Math.random() - 0.5) * wild;
+      b.v.y += (Math.random() - 0.4) * wild;
+      b.v.z += (Math.random() - 0.5) * wild;
+      b.age = 0;
+      b.life = life * (0.6 + Math.random() * 0.8);
+      b.size = this.size * (0.5 + Math.random());
+    }
+    this.instanceColor.needsUpdate = true;
+  }
+
+  update(dt) {
+    const slow = Math.exp(-this.drag * dt);
+    this.bits.forEach((b, i) => {
+      b.age += dt;
+      b.v.multiplyScalar(slow);
+      b.v.y -= this.gravity * dt;
+      b.at.addScaledVector(b.v, dt);
+      if (this.sticky && b.at.y < this.floor) b.v.multiplyScalar(Math.exp(-9 * dt)); // doesn't skid far
+      b.at.y = Math.max(this.floor, b.at.y);
+      scale.setScalar(b.age < b.life ? b.size * (1 - (b.age / b.life) ** 2) : 0);
+      this.setMatrixAt(i, matrix.compose(b.at, still, scale));
+    });
+    this.instanceMatrix.needsUpdate = true;
+  }
+}
+
+export const sneezeMist = () => new Particles(90, { color: '#f2fbff', size: 0.016, opacity: 0.8 });
+
+export function sprayFrom(pug, mist) {
+  const facing = pug.head.getWorldQuaternion(new THREE.Quaternion());
+  const ahead = new THREE.Vector3(1, 0.25, 0).normalize().multiplyScalar(2.9).applyQuaternion(facing);
+  mist.emit(42, pug.head.localToWorld(new THREE.Vector3(0.44, 0.03, 0)), ahead, { wild: 1.3, life: 0.55 });
+}

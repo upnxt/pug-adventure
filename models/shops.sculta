@@ -1,0 +1,146 @@
+# Everything by the shops that isn't already in another file. Same rules: each
+# thing in its own group around its own origin, +X forward, Z up, pug ~1 unit long.
+# Placement is in src/game/shops.js.
+def slab(sx, sy, sz, x, y, z0) = box(sx, sy, sz, at=(x, y, z0 + sz / 2))
+def chunk(rx, ry, rz, x, y, z) = sphere(1, segs=12, rings=8) | scale(rx, ry, rz) | move(x, y, z)
+def bead(r, x, y, z) = icosphere(r, subdiv=1) | move(x, y, z)
+
+# --- A shop, facing +X, 4.8 wide. Recoloured for each one; its sign is a model hung above ---
+store_wall = slab(1.6, 4.8, 4.7, -0.8, 0, 0) | mat("shop", color=(0.97, 0.87, 0.68), roughness=0.95) | group("store")
+store_top = union([slab(1.8, 5.0, 0.24, -0.78, 0, 4.7), slab(0.22, 4.9, 0.16, 0.06, 0, 3.3)]) | mat("shop_trim", color=(0.80, 0.45, 0.42), roughness=0.9) | group("store")
+store_base = slab(0.2, 4.86, 0.42, 0.05, 0, 0) | mat("stone", color=(0.66, 0.63, 0.62), roughness=1) | group("store")
+store_door = slab(0.16, 1.3, 2.5, 0.04, 1.45, 0.05) | mat("door", color=(0.45, 0.33, 0.28), roughness=0.8) | group("store")
+store_frame = union([slab(0.2, 0.13, 2.62, 0.07, 0.74, 0.05), slab(0.2, 0.13, 2.62, 0.07, 2.16, 0.05), slab(0.2, 1.55, 0.13, 0.07, 1.45, 2.6), slab(0.2, 2.75, 0.14, 0.07, -0.85, 2.35), slab(0.36, 2.85, 0.14, 0.14, -0.85, 0.72), slab(0.2, 0.13, 1.6, 0.07, -2.2, 0.8), slab(0.2, 0.13, 1.6, 0.07, 0.5, 0.8)]) | mat("trim", color=(1.0, 0.98, 0.94), roughness=0.9) | group("store")
+store_glass = union([slab(0.1, 2.6, 1.55, 0.03, -0.85, 0.84), slab(0.06, 0.85, 1.3, 0.12, 1.45, 1.05)]) | mat("shop_glow", color=(1.0, 0.89, 0.60), roughness=0.4) | group("store")
+store_upper = union([slab(0.1, 0.8, 0.8, 0.02, -1.6, 3.65), slab(0.1, 0.8, 0.8, 0.02, 1.6, 3.65)]) | mat("shop_glow", color=(1.0, 0.89, 0.60), roughness=0.4) | group("store")
+def stripe(i) = box(1.1, 0.5, 0.07) | rot(0, 27, 0) | move(0.5, -2.0 + 0.5 * i, 3.0)
+store_red = union([stripe(0), stripe(2), stripe(4), stripe(6), stripe(8)]) | mat("awning", color=(0.90, 0.42, 0.40), roughness=0.95) | group("store")
+store_white = union([stripe(1), stripe(3), stripe(5), stripe(7)]) | mat("awning_pale", color=(1.0, 0.97, 0.92), roughness=0.95) | group("store")
+signboard = union([cyl(0.62, 0.1, segs=16, axis="x", at=(0, 0, 0))]) | mat("sign", color=(1.0, 0.97, 0.90), roughness=0.9) | group("signboard")
+signboard_rim = torus(0.62, 0.06, segs=16, rings=6) | rot(0, 90, 0) | mat("sign_rim", color=(0.45, 0.33, 0.28), roughness=0.9) | group("signboard")
+
+# --- Bakery ---
+def curl(a, r) = chunk(r * 1.15, r, r * 0.95, 0, 0, 0) | rot(0, 0, a + 90) | move(0.27 * cos(a * pi / 180) - 0.16, 0.27 * sin(a * pi / 180), 0.1)
+_croissant = union([curl(-92, 0.06), curl(-58, 0.10), curl(-20, 0.125), curl(20, 0.125), curl(58, 0.10), curl(92, 0.06)]) | mat("pastry", color=(0.91, 0.62, 0.30), roughness=0.7)
+def nip(y) = union([bead(0.11, 0.06, y, 0.12), bead(0.11, -0.08, y - 0.02, 0.1), bead(0.1, 0.16, y + 0.03, 0.08), box(0.9, 0.6, 0.6, at=(0, y + 0.3, 0.1))]) | mat("pastry_in", color=(1.0, 0.90, 0.70), roughness=0.9)
+croissant_bite0 = _croissant | group("croissant")
+croissant_bite1 = _croissant | cut(nip(0.15)) | group("croissant")
+croissant_bite2 = _croissant | cut(nip(-0.03)) | group("croissant")
+stool_wood = union([cyl(0.36, 0.07, segs=10, at=(0, 0, 0.4)), cyl(0.04, 0.4, segs=6, at=[(0.2, 0.2, 0.2), (0.2, -0.2, 0.2), (-0.2, 0.2, 0.2), (-0.2, -0.2, 0.2)])]) | mat("stool", color=(0.74, 0.53, 0.38), roughness=1) | group("stool")
+
+def sack(x, y, z, t) = union([chunk(0.36, 0.30, 0.40, 0, 0, 0.36), slab(0.56, 0.46, 0.1, 0, 0, 0), cone(0.13, 0.2, 0.16, segs=9, at=(0, 0, 0.79))]) | rot(0, 0, t) | move(x, y, z)
+flour_sacks = union([sack(0, 0.38, 0, 10), sack(0.05, -0.36, 0, -25)]) | mat("sackcloth", color=(0.97, 0.94, 0.87), roughness=1) | group("flour")
+flour_ties = union([torus(0.135, 0.03, segs=10, rings=5) | move(0, 0.38, 0.72), torus(0.135, 0.03, segs=10, rings=5) | move(0.05, -0.36, 0.72)]) | mat("tie", color=(0.80, 0.45, 0.42), roughness=1) | group("flour")
+# An ear of wheat on each, so it says flour without saying it
+def grain(y0, a) = union([chunk(0.02, 0.035, 0.065, 0.352, y0 + 0.055 * s, 0.30 + 0.085 * i) for (i, s) in [(0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)]] + [chunk(0.02, 0.035, 0.07, 0.33, y0, 0.57), box(0.02, 0.022, 0.4, at=(0.345, y0, 0.36))])
+flour_wheat = union([grain(0.38, 0), grain(-0.36, 0) | move(0.04, 0, 0)]) | mat("wheat", color=(0.93, 0.70, 0.30), roughness=0.9) | group("flour")
+
+# --- The wool shop ---
+yarn_ball = icosphere(0.34, subdiv=2) | mat("yarn", color=(0.93, 0.52, 0.60), roughness=1) | group("yarn")
+yarn_lines = union([torus(0.335, 0.022, segs=24, rings=5) | rot(20, 35, 0), torus(0.335, 0.022, segs=24, rings=5) | rot(60, 10, 40), torus(0.335, 0.022, segs=24, rings=5) | rot(-50, 30, 80), torus(0.335, 0.022, segs=24, rings=5) | rot(90, 20, 10)]) | mat("yarn_line", color=(0.83, 0.39, 0.49), roughness=1) | group("yarn")
+wool_basket = cone(0.46, 0.60, 0.46, segs=12, at=(0, 0, 0.23)) | cut(cyl(0.48, 0.5, segs=12, at=(0, 0, 0.36))) | mat("wicker", color=(0.79, 0.58, 0.38), roughness=1) | group("wool")
+wool_bands = union([torus(0.52, 0.03, segs=12, rings=5) | move(0, 0, 0.16), torus(0.585, 0.035, segs=12, rings=5) | move(0, 0, 0.44)]) | mat("wicker_dark", color=(0.66, 0.46, 0.30), roughness=1) | group("wool")
+wool_fluff = union([chunk(0.24, 0.24, 0.2, 0.2, 0.12, 0.48), chunk(0.24, 0.24, 0.2, -0.2, 0.16, 0.46), chunk(0.24, 0.24, 0.2, 0.02, -0.24, 0.48), chunk(0.22, 0.22, 0.2, 0.02, 0.04, 0.60), chunk(0.16, 0.16, 0.14, -0.28, -0.16, 0.44), chunk(0.15, 0.15, 0.14, 0.3, -0.16, 0.46)]) | mat("fluff_white", color=(1.0, 0.98, 0.94), roughness=1) | group("wool")
+
+# --- A cafe table, and the honey on it ---
+table_cloth = union([cyl(0.72, 0.05, segs=14, at=(0, 0, 1.02)), cone(0.80, 0.71, 0.36, segs=14, at=(0, 0, 0.83))]) | mat("tablecloth", color=(0.56, 0.74, 0.82), roughness=1) | group("table")
+table_leg = union([cyl(0.06, 0.95, segs=8, at=(0, 0, 0.48)), cyl(0.34, 0.06, segs=10, at=(0, 0, 0.03))]) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("table")
+honey_jar = cyl(0.19, 0.34, segs=12, at=(0, 0, 0.17)) | bevel(sharp, 0.05) | mat("honey", color=(0.98, 0.67, 0.16), roughness=0.25) | group("honey")
+honey_lid = cyl(0.17, 0.08, segs=12, at=(0, 0, 0.38)) | mat("honey_lid", color=(0.97, 0.94, 0.87), roughness=0.8) | group("honey")
+honey_bee = union([chunk(0.02, 0.062, 0.045, 0.19, 0, 0.18), chunk(0.02, 0.03, 0.04, 0.19, 0.03, 0.235), chunk(0.02, 0.03, 0.04, 0.19, -0.02, 0.235)]) | mat("bee", color=(0.24, 0.18, 0.15), roughness=0.7) | group("honey")
+puddle_honey = union([chunk(0.55, 0.45, 0.035, 0, 0, 0), chunk(0.3, 0.26, 0.035, 0.46, 0.2, 0), chunk(0.26, 0.24, 0.035, -0.42, -0.26, 0), chunk(0.14, 0.12, 0.03, 0.2, -0.56, 0)]) | cut(box(4, 4, 1, at=(0, 0, -0.5))) | mat("honey", color=(0.98, 0.67, 0.16), roughness=0.2) | group("puddle")
+
+# --- Spices: one of these is pepper ---
+def bag(x, y) = cone(0.26, 0.31, 0.46, segs=10, at=(x, y, 0.23))
+spice_bags = union([bag(0, 0.64), bag(0.05, 0), bag(0, -0.64)]) | mat("burlap", color=(0.80, 0.65, 0.47), roughness=1) | group("spice")
+spice_red = chunk(0.27, 0.27, 0.2, 0, 0.64, 0.45) | mat("paprika", color=(0.86, 0.34, 0.20), roughness=1) | group("spice")
+spice_gold = chunk(0.27, 0.27, 0.2, 0.05, 0, 0.45) | mat("turmeric", color=(0.97, 0.73, 0.22), roughness=1) | group("spice")
+spice_dark = chunk(0.27, 0.27, 0.2, 0, -0.64, 0.45) | mat("pepper", color=(0.33, 0.28, 0.27), roughness=1) | group("spice")
+
+# --- Toy shop: a rocket for the sign, a bubble machine outside ---
+rocket_body = revolve([(0, -0.32), (0.13, -0.30), (0.17, -0.05), (0.13, 0.20), (0, 0.42)], segs=12) | mat("rocket", color=(0.36, 0.60, 0.80), roughness=0.6) | group("rocket")
+rocket_red = union([revolve([(0, 0.18), (0.135, 0.185), (0.08, 0.33), (0, 0.44)], segs=12), box(0.06, 0.5, 0.2, at=(0, 0, -0.24)) | bevel(vertical, 0.02), cone(0.07, 0.12, 0.1, segs=8, at=(0, 0, -0.35))]) | mat("rocket_red", color=(0.88, 0.36, 0.34), roughness=0.6) | group("rocket")
+rocket_window = cyl(0.07, 0.36, segs=12, axis="x", at=(0, 0, 0.04)) | mat("rocket_window", color=(1.0, 0.95, 0.80), roughness=0.4) | group("rocket")
+bubbler_box = box(0.62, 0.62, 0.66, at=(0, 0, 0.33)) | bevel(sharp, 0.07) | mat("bubbler", color=(0.97, 0.78, 0.35), roughness=0.6) | group("bubbler")
+bubbler_horn = union([cone(0.11, 0.26, 0.4, segs=12) | rot(0, 35, 0) | move(0.12, 0, 0.84), cyl(0.12, 0.12, segs=10, at=(0, 0, 0.68))]) | mat("rocket_red", color=(0.88, 0.36, 0.34), roughness=0.6) | group("bubbler")
+bubbler_dots = union([cyl(0.1, 0.66, segs=10, axis="x", at=(0, 0.1, 0.3)), cyl(0.07, 0.66, segs=10, axis="x", at=(0, -0.14, 0.42)), cyl(0.05, 0.66, segs=10, axis="x", at=(0, -0.1, 0.2))]) | mat("rocket", color=(0.36, 0.60, 0.80), roughness=0.6) | group("bubbler")
+
+# --- Pigeon ---
+pigeon_body = union([chunk(0.2, 0.13, 0.125, 0, 0, 0.2), cone(0.09, 0.03, 0.2, segs=6) | rot(0, -78, 0) | move(-0.23, 0, 0.2)]) | mat("pigeon", color=(0.64, 0.68, 0.76), roughness=0.95) | group("pigeon")
+pigeon_neck = chunk(0.085, 0.085, 0.12, 0.14, 0, 0.32) | mat("pigeon_green", color=(0.42, 0.60, 0.60), roughness=0.6) | group("pigeon")
+pigeon_head = chunk(0.085, 0.075, 0.075, 0.18, 0, 0.43) | mat("pigeon_head", color=(0.50, 0.54, 0.64), roughness=0.9) | group("pigeon")
+pigeon_bits = union([cone(0.025, 0.006, 0.07, segs=5) | rot(0, 95, 0) | move(0.285, 0, 0.42), cyl(0.013, 0.12, segs=5, at=[(0.02, 0.05, 0.05), (0.02, -0.05, 0.05)])]) | mat("pigeon_pink", color=(0.93, 0.60, 0.53), roughness=0.8) | group("pigeon")
+pigeon_eyes = union([bead(0.014, 0.225, 0.06, 0.445), bead(0.014, 0.225, -0.06, 0.445)]) | mat("pigeon_eye", color=(0.1, 0.08, 0.08), roughness=0.2) | group("pigeon")
+pigeon_wing_L = chunk(0.17, 0.035, 0.085, -0.03, 0.125, 0.22) | mat("pigeon_wing", color=(0.54, 0.58, 0.68), roughness=0.95) | pivot((0, 0.1, 0.27)) | group("pigeon")
+pigeon_wing_R = chunk(0.17, 0.035, 0.085, -0.03, -0.125, 0.22) | mat("pigeon_wing", color=(0.54, 0.58, 0.68), roughness=0.95) | pivot((0, -0.1, 0.27)) | group("pigeon")
+
+# --- The farm truck. Nose towards +X, the back opens at x=-2.3, floor at z=0.86 ---
+truck_cab = union([box(1.35, 1.96, 0.95, at=(1.35, 0, 1.0)) | bevel(top_rim, 0.12), box(0.95, 1.8, 0.85, at=(1.12, 0, 1.82)) | bevel(top_rim, 0.18), box(0.75, 1.9, 0.5, at=(2.3, 0, 0.84)) | bevel(top_rim, 0.12)]) | mat("truck", color=(0.40, 0.62, 0.55), roughness=0.5) | group("truck")
+truck_glass = union([box(0.08, 1.45, 0.5, at=(1.59, 0, 1.84)), box(0.62, 1.86, 0.46, at=(1.12, 0, 1.84))]) | mat("truck_glass", color=(0.47, 0.64, 0.72), roughness=0.2) | group("truck")
+truck_floor = box(3.05, 2.0, 0.16, at=(-0.8, 0, 0.78)) | mat("truck_wood", color=(0.74, 0.53, 0.38), roughness=1) | group("truck")
+def rail(z) = union([box(3.05, 0.07, 0.17, at=(-0.8, 0.97, z)), box(3.05, 0.07, 0.17, at=(-0.8, -0.97, z))])
+truck_rails = union([rail(1.02), rail(1.30), slab(0.1, 0.1, 0.62, -2.25, 0.97, 0.8), slab(0.1, 0.1, 0.62, -2.25, -0.97, 0.8), slab(0.1, 0.1, 0.62, -0.8, 0.97, 0.8), slab(0.1, 0.1, 0.62, -0.8, -0.97, 0.8), box(0.07, 1.96, 0.6, at=(0.66, 0, 1.14))]) | mat("truck_rail", color=(0.84, 0.65, 0.47), roughness=1) | group("truck")
+truck_wheels = union([cyl(0.42, 0.32, segs=12, axis="y", at=(a, b, 0.42)) for (a, b) in [(1.85, 0.86), (1.85, -0.86), (-1.35, 0.86), (-1.35, -0.86)]]) | mat("tyre", color=(0.24, 0.23, 0.26), roughness=0.9) | group("truck")
+truck_hubs = union([cyl(0.2, 0.36, segs=8, axis="y", at=(a, b, 0.42)) for (a, b) in [(1.85, 0.86), (1.85, -0.86), (-1.35, 0.86), (-1.35, -0.86)]]) | mat("hub", color=(0.95, 0.80, 0.45), roughness=0.5) | group("truck")
+truck_lamps = union([cyl(0.15, 0.08, segs=10, axis="x", at=(2.67, 0.66, 0.88)), cyl(0.15, 0.08, segs=10, axis="x", at=(2.67, -0.66, 0.88))]) | mat("lamp", color=(1.0, 0.95, 0.75), roughness=0.3) | group("truck")
+truck_hay = union([box(0.8, 0.6, 0.5, at=(0.15, 0.6, 1.1)) | bevel(sharp, 0.05), box(0.7, 0.55, 0.45, at=(0.2, -0.62, 1.08)) | bevel(sharp, 0.05)]) | mat("hay", color=(0.96, 0.82, 0.45), roughness=1) | group("truck")
+truck_ramp = union([box(0.08, 1.8, 0.95, at=(-2.32, 0, 1.28)), box(0.05, 1.5, 0.07, at=(-2.37, 0, 1.12)), box(0.05, 1.5, 0.07, at=(-2.37, 0, 1.42))]) | mat("truck_rail", color=(0.84, 0.65, 0.47), roughness=1) | pivot((-2.32, 0, 0.82)) | group("truck")
+
+# --- The sheep. Standing, facing +X, pivots where things bend ---
+sheep_wool = union([chunk(0.50, 0.36, 0.34, 0, 0, 0.80), chunk(0.28, 0.26, 0.25, 0.32, 0.14, 0.92), chunk(0.28, 0.26, 0.25, 0.32, -0.14, 0.92), chunk(0.28, 0.27, 0.25, -0.32, 0.14, 0.88), chunk(0.28, 0.27, 0.25, -0.32, -0.14, 0.88), chunk(0.28, 0.26, 0.2, 0, 0, 1.06), chunk(0.24, 0.2, 0.22, 0.1, 0.28, 0.76), chunk(0.24, 0.2, 0.22, 0.1, -0.28, 0.76), chunk(0.24, 0.2, 0.22, -0.18, 0.28, 0.76), chunk(0.24, 0.2, 0.22, -0.18, -0.28, 0.76), bead(0.13, -0.6, 0, 0.86)]) | mat("fluff_white", color=(1.0, 0.98, 0.94), roughness=1) | pivot((0, 0, 0.8)) | group("sheep")
+def sheep_leg(x, y) = union([cone(0.06, 0.07, 0.5, segs=7, at=(x, y, 0.3)), chunk(0.08, 0.07, 0.06, x + 0.02, y, 0.06)]) | mat("sheep_dark", color=(0.36, 0.32, 0.36), roughness=0.95) | pivot((x, y, 0.55))
+sheep_leg_FL = sheep_leg(0.28, 0.17) | group("sheep")
+sheep_leg_FR = sheep_leg(0.28, -0.17) | group("sheep")
+sheep_leg_BL = sheep_leg(-0.28, 0.17) | group("sheep")
+sheep_leg_BR = sheep_leg(-0.28, -0.17) | group("sheep")
+sheep_head = union([chunk(0.21, 0.155, 0.17, 0.70, 0, 1.07), chunk(0.13, 0.12, 0.11, 0.84, 0, 1.0)]) | mat("sheep_dark", color=(0.36, 0.32, 0.36), roughness=0.95) | pivot((0.5, 0, 1.05)) | group("sheep")
+sheep_cap = union([chunk(0.17, 0.16, 0.12, 0.58, 0, 1.22), bead(0.09, 0.68, 0.07, 1.24), bead(0.09, 0.68, -0.07, 1.24)]) | mat("fluff_white", color=(1.0, 0.98, 0.94), roughness=1) | pivot((0.5, 0, 1.05)) | group("sheep")
+sheep_whites = union([bead(0.058, 0.81, 0.095, 1.12), bead(0.058, 0.81, -0.095, 1.12)]) | mat("sheep_white", color=(1, 1, 0.98), roughness=0.3) | pivot((0.5, 0, 1.05)) | group("sheep")
+sheep_pupils = union([chunk(0.02, 0.034, 0.024, 0.86, 0.1, 1.12), chunk(0.02, 0.034, 0.024, 0.86, -0.1, 1.12)]) | mat("sheep_pupil", color=(0.08, 0.07, 0.08), roughness=0.2) | pivot((0.5, 0, 1.05)) | group("sheep")
+sheep_nose = chunk(0.03, 0.05, 0.028, 0.96, 0, 1.03) | mat("sheep_pink", color=(0.90, 0.62, 0.63), roughness=0.7) | pivot((0.5, 0, 1.05)) | group("sheep")
+def sheep_ear(s) = chunk(0.05, 0.12, 0.035, 0.62, s * 0.24, 1.12) | mat("sheep_dark", color=(0.36, 0.32, 0.36), roughness=0.95) | pivot((0.62, s * 0.14, 1.13))
+sheep_ear_L = sheep_ear(1) | group("sheep")
+sheep_ear_R = sheep_ear(-1) | group("sheep")
+
+# --- Grown-ups, half as tall again as a kid. Facing +X, pivots at the joints ---
+def who_leg(y, h, shoe) = union([
+  cone(0.095, 0.075, h - 0.12, segs=8, at=(0, y, (h + 0.12) / 2)) | mat("who_trousers", color=(0.30, 0.36, 0.50), roughness=0.95),
+  chunk(0.19, 0.1, 0.08, 0.05, y, 0.075) | mat("who_shoe", color=(0.36, 0.25, 0.22), roughness=0.8)
+]) | pivot((0, y, h))
+def who_arm(s, y, z, l) = union([
+  cone(0.065, 0.095, l * 0.72, segs=8, at=(0, s * y, z - l * 0.36)) | mat("who_top", color=(0.40, 0.62, 0.55), roughness=0.95),
+  union([cyl(0.052, l * 0.2, segs=7, at=(0, s * y, z - l * 0.8)), bead(0.078, 0, s * y, z - l * 0.93)]) | mat("who_skin", color=(0.93, 0.72, 0.56), roughness=0.9)
+]) | pivot((0, s * y * 0.9, z - 0.02))
+def who_head(z) = union([chunk(0.265, 0.26, 0.29, 0.02, 0, z), chunk(0.045, 0.045, 0.065, 0, 0.262, z - 0.02), chunk(0.045, 0.045, 0.065, 0, -0.262, z - 0.02), chunk(0.055, 0.04, 0.045, 0.285, 0, z - 0.03), cyl(0.095, 0.2, segs=8, at=(0, 0, z - 0.31))]) | mat("who_skin", color=(0.93, 0.72, 0.56), roughness=0.9) | pivot((0, 0, z - 0.3))
+def who_eyes(z) = union([chunk(0.02, 0.028, 0.038, 0.262, 0.092, z + 0.04), chunk(0.02, 0.028, 0.038, 0.262, -0.092, z + 0.04)]) | mat("kid_eye", color=(0.10, 0.08, 0.10), roughness=0.3) | pivot((0.262, 0, z + 0.04))
+def who_mouth(z) = chunk(0.028, 0.075, 0.06, 0.252, 0, z - 0.1) | cut(box(0.3, 0.3, 0.2, at=(0.25, 0, z))) | mat("kid_mouth", color=(0.62, 0.20, 0.24), roughness=0.8) | pivot((0.25, 0, z - 0.1))
+def who_crop(z) = chunk(0.295, 0.292, 0.315, -0.01, 0, z + 0.035) | cut(box(0.5, 0.9, 0.5, at=(0.33, 0, z - 0.12))) | cut(box(0.9, 0.9, 0.3, at=(0, 0, z - 0.28)))
+
+grown_body = union([chunk(0.27, 0.315, 0.2, 0, 0, 1.88), cone(0.225, 0.29, 0.62, segs=10, at=(0, 0, 1.55))]) | mat("who_top", color=(0.40, 0.62, 0.55), roughness=0.95) | group("grown")
+grown_hips = cone(0.21, 0.24, 0.22, segs=10, at=(0, 0, 1.18)) | mat("who_trousers", color=(0.30, 0.36, 0.50), roughness=0.95) | group("grown")
+grown_leg_L = who_leg(0.125, 1.16, 1) | group("grown")
+grown_leg_R = who_leg(-0.125, 1.16, 1) | group("grown")
+grown_arm_L = who_arm(1, 0.345, 1.95, 0.86) | group("grown")
+grown_arm_R = who_arm(-1, 0.345, 1.95, 0.86) | group("grown")
+grown_head = who_head(2.38) | group("grown")
+grown_eyes = who_eyes(2.38) | group("grown")
+grown_mouth = who_mouth(2.38) | group("grown")
+grown_hair_short = who_crop(2.38) | mat("who_hair", color=(0.30, 0.20, 0.16), roughness=1) | group("grown")
+grown_beard = union([chunk(0.2, 0.2, 0.15, 0.085, 0, 2.2), chunk(0.05, 0.09, 0.03, 0.265, 0, 2.325)]) | cut(chunk(0.07, 0.09, 0.05, 0.275, 0, 2.27)) | mat("who_hair", color=(0.30, 0.20, 0.16), roughness=1) | group("grown")
+grown_hair_long = union([who_crop(2.38), chunk(0.15, 0.3, 0.42, -0.16, 0, 2.2), chunk(0.1, 0.07, 0.3, 0.0, 0.25, 2.2), chunk(0.1, 0.07, 0.3, 0.0, -0.25, 2.2)]) | mat("who_hair", color=(0.30, 0.20, 0.16), roughness=1) | group("grown")
+
+# --- Grandma: long skirt, shawl, glasses, a bun, and a cane in her right hand ---
+gran_skirt = cone(0.40, 0.25, 0.92, segs=12, at=(0, 0, 0.58)) | mat("gran_skirt", color=(0.49, 0.40, 0.60), roughness=1) | group("gran")
+gran_leg_L = who_leg(0.13, 0.5, 1) | group("gran")
+gran_leg_R = who_leg(-0.13, 0.5, 1) | group("gran")
+gran_body = union([cone(0.25, 0.22, 0.4, segs=10, at=(0.0, 0, 1.2)), chunk(0.25, 0.28, 0.2, 0.01, 0, 1.38)]) | mat("who_top", color=(0.95, 0.91, 0.82), roughness=0.95) | group("gran")
+gran_shawl = union([chunk(0.29, 0.335, 0.17, -0.01, 0, 1.43), cone(0.375, 0.3, 0.24, segs=12, at=(-0.03, 0, 1.29))]) | cut(box(0.5, 0.15, 0.7, at=(0.35, 0, 1.3)) ) | mat("gran_shawl", color=(0.86, 0.45, 0.50), roughness=1) | group("gran")
+gran_arm_L = who_arm(1, 0.3, 1.42, 0.72) | group("gran")
+gran_arm_R = who_arm(-1, 0.3, 1.42, 0.72) | group("gran")
+gran_cane = union([cyl(0.028, 0.78, segs=7, at=(0.06, -0.3, 0.4)), cyl(0.034, 0.2, segs=7, axis="x", at=(0.01, -0.3, 0.79)), cyl(0.034, 0.1, segs=7, at=(-0.08, -0.3, 0.75))]) | mat("gran_cane", color=(0.56, 0.36, 0.24), roughness=0.7) | group("gran")
+gran_head = who_head(1.82) | group("gran")
+gran_eyes = who_eyes(1.82) | group("gran")
+gran_mouth = who_mouth(1.82) | group("gran")
+gran_hair = union([who_crop(1.82), bead(0.15, -0.14, 0, 2.16), chunk(0.06, 0.1, 0.025, 0.25, 0.1, 1.96), chunk(0.06, 0.1, 0.025, 0.25, -0.1, 1.96)]) | mat("gran_hair", color=(0.90, 0.89, 0.90), roughness=1) | group("gran")
+def gran_lens(y) = cyl(0.082, 0.02, segs=12, axis="x", at=(0.3, y, 1.85)) | cut(cyl(0.062, 0.1, segs=12, axis="x", at=(0.3, y, 1.85)))
+gran_glasses = union([gran_lens(0.1), gran_lens(-0.1), box(0.02, 0.05, 0.02, at=(0.302, 0, 1.86)), box(0.3, 0.015, 0.02, at=(0.16, 0.185, 1.87)), box(0.3, 0.015, 0.02, at=(0.16, -0.185, 1.87))]) | mat("gran_glasses", color=(0.80, 0.58, 0.30), roughness=0.4) | group("gran")

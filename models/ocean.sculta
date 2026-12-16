@@ -1,0 +1,103 @@
+# Everything by the sea that isn't already in another file. Same rules: each thing
+# in its own group around its own origin, +X forward, Z up, pug ~1 unit long.
+# Things that float have the waterline at z=0. Placement is in src/game/ocean.js.
+def slab(sx, sy, sz, x, y, z0) = box(sx, sy, sz, at=(x, y, z0 + sz / 2))
+def chunk(rx, ry, rz, x, y, z) = sphere(1, segs=12, rings=8) | scale(rx, ry, rz) | move(x, y, z)
+def bead(r, x, y, z) = icosphere(r, subdiv=1) | move(x, y, z)
+
+# --- The dock: one unit of it along X, top at z=0 ---
+dock_planks = union([box(0.225, 1.62 + 0.05 * ((i * 7) % 3), 0.07, at=(-0.375 + 0.25 * i, 0.02 * ((i * 5) % 3 - 1), -0.035)) for i in range(4)]) | mat("dock_plank", color=(0.78, 0.60, 0.44), roughness=1) | group("dock")
+dock_beams = union([box(1.0, 0.1, 0.12, at=(0, 0.6, -0.13)), box(1.0, 0.1, 0.12, at=(0, -0.6, -0.13))]) | mat("dock_beam", color=(0.58, 0.43, 0.33), roughness=1) | group("dock")
+post_wood = cyl(0.1, 1.9, segs=8, at=(0, 0, -0.65)) | mat("dock_beam", color=(0.58, 0.43, 0.33), roughness=1) | group("dockpost")
+post_rope = union([cyl(0.117, 0.05, segs=8, at=(0, 0, 0.08)), cyl(0.117, 0.05, segs=8, at=(0, 0, 0.14))]) | mat("rope", color=(0.95, 0.88, 0.72), roughness=1) | group("dockpost")
+
+# --- Fishing. The rod leans out over +X; its tip is at (1.62, 0, 1.95) ---
+rod_holder = union([cyl(0.09, 0.34, segs=8, at=(0, 0, 0.17)), box(0.3, 0.3, 0.05, at=(0, 0, 0.025))]) | mat("rod_holder", color=(0.36, 0.47, 0.58), roughness=0.6) | group("rodholder")
+rod_stick = cone(0.032, 0.011, 2.5, segs=7, at=(0, 0, 1.25)) | rot(0, 40, 0) | move(0.015, 0, 0.035) | mat("rod", color=(0.88, 0.40, 0.33), roughness=0.6) | pivot((0, 0, 0.1)) | group("rod")
+rod_grip = cyl(0.048, 0.46, segs=8, at=(0, 0, 0.34)) | rot(0, 40, 0) | move(0.015, 0, 0.035) | mat("rod_grip", color=(0.45, 0.31, 0.24), roughness=1) | pivot((0, 0, 0.1)) | group("rod")
+rod_reel = union([cyl(0.1, 0.07, segs=10, axis="y", at=(0.36, 0, 0.27)), cyl(0.045, 0.14, segs=8, axis="y", at=(0.36, 0, 0.27)), box(0.14, 0.025, 0.025, at=(0.36, -0.08, 0.27)), cyl(0.026, 0.08, segs=6, axis="y", at=(0.43, -0.11, 0.27))]) | mat("rod_reel", color=(0.97, 0.80, 0.36), roughness=0.4) | pivot((0, 0, 0.1)) | group("rod")
+bobber_red = sphere(0.1, segs=12, rings=8) | cut(box(1, 1, 1, at=(0, 0, -0.5))) | mat("bobber", color=(0.90, 0.30, 0.27), roughness=0.4) | group("bobber")
+bobber_white = union([sphere(0.1, segs=12, rings=8) | cut(box(1, 1, 1, at=(0, 0, 0.5))), cyl(0.016, 0.12, segs=6, at=(0, 0, 0.14))]) | mat("bobber_white", color=(1, 0.98, 0.94), roughness=0.5) | group("bobber")
+bucket_tin = cone(0.2, 0.26, 0.4, segs=12, at=(0, 0, 0.2)) | cut(cone(0.17, 0.235, 0.4, segs=12, at=(0, 0, 0.24))) | mat("tin", color=(0.62, 0.75, 0.82), roughness=0.4) | group("bucket")
+bucket_water = cyl(0.205, 0.02, segs=12, at=(0, 0, 0.27)) | mat("bucket_water", color=(0.45, 0.72, 0.82), roughness=0.2) | group("bucket")
+oldboot_rubber = union([cyl(0.1, 0.34, segs=9, at=(-0.06, 0, 0.23)), chunk(0.19, 0.095, 0.1, 0.06, 0, 0.08), box(0.36, 0.17, 0.04, at=(0.03, 0, 0.02))]) | cut(cyl(0.075, 0.3, segs=9, at=(-0.06, 0, 0.32))) | mat("oldboot", color=(0.46, 0.40, 0.34), roughness=0.9) | group("oldboot")
+oldboot_weed = union([chunk(0.04, 0.025, 0.14, -0.15, 0.06, 0.28), chunk(0.035, 0.025, 0.11, 0.02, 0.08, 0.3), chunk(0.09, 0.03, 0.03, 0.08, 0.05, 0.16)]) | mat("seaweed", color=(0.36, 0.62, 0.40), roughness=0.9) | group("oldboot")
+
+# --- The sea turtle. Room for one pug on her back ---
+turtle_shell = chunk(0.98, 0.80, 0.50, 0, 0, 0.0) | cut(box(4, 4, 2, at=(0, 0, -1.12))) | mat("shell", color=(0.55, 0.42, 0.30), roughness=0.7) | group("turtle")
+turtle_plates = union([chunk(0.985, 0.805, 0.515, 0, 0, 0.005) | intersect(union([cyl(0.2, 2, segs=6, at=(0.42 * i, 0, 1)) for i in [-1, 0, 1]] + [cyl(0.2, 2, segs=6, at=(0.21 - 0.42 * (k % 2), 0.365 * (1 - 2 * floor(k / 2)), 1)) for k in range(4)] + [cyl(0.15, 2, segs=6, at=(0.63 * (1 - 2 * (k % 2)), 0.36 * (1 - 2 * floor(k / 2)), 1)) for k in range(4)]))]) | mat("shell_plate", color=(0.73, 0.58, 0.38), roughness=0.7) | group("turtle")
+turtle_rim = chunk(1.06, 0.88, 0.13, 0, 0, -0.07) | mat("shell_rim", color=(0.90, 0.79, 0.55), roughness=0.8) | group("turtle")
+turtle_head = union([chunk(0.30, 0.235, 0.225, 1.42, 0, 0.14), chunk(0.2, 0.16, 0.14, 1.10, 0, 0.0)]) | mat("turtle", color=(0.48, 0.70, 0.55), roughness=0.85) | pivot((1.0, 0, 0)) | group("turtle")
+turtle_eyes = union([chunk(0.04, 0.028, 0.052, 1.58, 0.165, 0.2), chunk(0.04, 0.028, 0.052, 1.58, -0.165, 0.2)]) | mat("sea_eye", color=(0.08, 0.07, 0.09), roughness=0.15) | pivot((1.58, 0, 0.2)) | group("turtle")
+turtle_glint = union([bead(0.014, 1.6, 0.188, 0.225), bead(0.014, 1.6, -0.188, 0.225)]) | mat("big_glint", color=(1, 1, 1), roughness=0.3, emissive=(0.9, 0.9, 0.9)) | group("turtle")
+turtle_cheeks = union([chunk(0.04, 0.02, 0.028, 1.55, 0.195, 0.1), chunk(0.04, 0.02, 0.028, 1.55, -0.195, 0.1)]) | mat("turtle_cheek", color=(0.93, 0.62, 0.58), roughness=1) | group("turtle")
+turtle_smile = union([box(0.02, 0.15, 0.016, at=(1.70, 0, 0.075)), box(0.02, 0.05, 0.016) | rot(28, 0, 0) | move(1.685, 0.092, 0.086), box(0.02, 0.05, 0.016) | rot(-28, 0, 0) | move(1.685, -0.092, 0.086)]) | mat("turtle_mouth", color=(0.25, 0.38, 0.30), roughness=1) | group("turtle")
+def fin_front(s) = union([chunk(0.22, 0.5, 0.05, 0, s * 0.45, 0), chunk(0.15, 0.3, 0.042, -0.14, s * 0.8, 0)]) | rot(0, 0, s * -28) | move(0.6, s * 0.6, -0.1) | mat("turtle", color=(0.48, 0.70, 0.55), roughness=0.85) | pivot((0.6, s * 0.6, -0.1))
+turtle_fin_FL = fin_front(1) | group("turtle")
+turtle_fin_FR = fin_front(-1) | group("turtle")
+def fin_back(s) = chunk(0.3, 0.17, 0.045, -0.2, s * 0.1, 0) | rot(0, 0, s * -30) | move(-0.82, s * 0.45, -0.1) | mat("turtle", color=(0.48, 0.70, 0.55), roughness=0.85) | pivot((-0.82, s * 0.45, -0.1))
+turtle_fin_BL = fin_back(1) | group("turtle")
+turtle_fin_BR = fin_back(-1) | group("turtle")
+
+# --- The crab. Sideways is along Y ---
+crab_body = chunk(0.16, 0.24, 0.12, 0, 0, 0.19) | mat("crab", color=(0.93, 0.42, 0.32), roughness=0.6) | group("crab")
+crab_belly = chunk(0.145, 0.2, 0.08, 0.02, 0, 0.15) | mat("crab_pale", color=(0.99, 0.74, 0.58), roughness=0.8) | group("crab")
+crab_stalks = union([cyl(0.014, 0.12, segs=6, at=(0.1, 0.07, 0.33)), cyl(0.014, 0.12, segs=6, at=(0.1, -0.07, 0.33))]) | mat("crab", color=(0.93, 0.42, 0.32), roughness=0.6) | group("crab")
+crab_whites = union([bead(0.045, 0.1, 0.07, 0.41), bead(0.045, 0.1, -0.07, 0.41)]) | mat("crab_white", color=(1, 1, 0.98), roughness=0.3) | group("crab")
+crab_pupils = union([bead(0.024, 0.132, 0.068, 0.415), bead(0.024, 0.132, -0.068, 0.415)]) | mat("sea_eye", color=(0.08, 0.07, 0.09), roughness=0.15) | group("crab")
+crab_legs = union([cyl(0.017, 0.2, segs=5) | rot(48, 0, 0) | move(-0.08 + 0.08 * i, 0.28, 0.1) for i in range(3)] + [cyl(0.017, 0.2, segs=5) | rot(-48, 0, 0) | move(-0.08 + 0.08 * i, -0.28, 0.1) for i in range(3)]) | mat("crab", color=(0.93, 0.42, 0.32), roughness=0.6) | group("crab")
+def crab_claw(s) = union([cyl(0.028, 0.16, segs=6) | rot(0, 60, 0) | move(0.17, s * 0.22, 0.2), chunk(0.1, 0.07, 0.085, 0.29, s * 0.22, 0.27) | cut(extrude2d([(0.0, 0), (0.3, 0.06), (0.3, -0.06)], -0.2, 0.2) | rot(90, 0, 0) | rot(0, -30, 0) | move(0.3, s * 0.22, 0.28))]) | mat("crab", color=(0.93, 0.42, 0.32), roughness=0.6) | pivot((0.12, s * 0.2, 0.18))
+crab_claw_L = crab_claw(1) | group("crab")
+crab_claw_R = crab_claw(-1) | group("crab")
+
+# --- Sandcastle, and what's left of it after a pug ---
+def tower(x, y, r, h) = union([cone(r * 1.15, r, h, segs=10, at=(x, y, h / 2)), cyl(r * 1.12, 0.05, segs=10, at=(x, y, h))] + [box(0.05, 0.05, 0.06, at=(x + r * 0.95 * cos(i * 1.257), y + r * 0.95 * sin(i * 1.257), h + 0.05)) for i in range(5)])
+castle_sand = union([slab(0.62, 0.62, 0.3, 0, 0, 0), tower(0.32, 0.32, 0.13, 0.46), tower(0.32, -0.32, 0.13, 0.46), tower(-0.32, 0.32, 0.13, 0.46), tower(-0.32, -0.32, 0.13, 0.46), tower(0, 0, 0.19, 0.68)]) | mat("sandcastle", color=(0.91, 0.76, 0.53), roughness=1) | group("castle")
+castle_door = union([box(0.03, 0.14, 0.16, at=(0.315, 0, 0.08)), cyl(0.07, 0.03, segs=10, axis="x", at=(0.315, 0, 0.16)), box(0.02, 0.05, 0.09, at=(0.2, 0, 0.5))]) | mat("sandcastle_dark", color=(0.60, 0.45, 0.32), roughness=1) | group("castle")
+castle_flag = union([cyl(0.011, 0.3, segs=5, at=(0, 0, 0.84)), extrude2d([(0.01, 0), (0.01, 0.13), (0.19, 0.065)], -0.007, 0.007) | rot(90, 0, 0) | move(0, 0, 0.85)]) | mat("castle_flag", color=(0.90, 0.36, 0.42), roughness=0.8) | group("castle")
+castle_shells = union([chunk(0.035, 0.05, 0.05, 0.33, s * 0.17, 0.24) for s in [1, -1]]) | mat("shell_pink", color=(0.98, 0.76, 0.74), roughness=0.5) | group("castle")
+squashed_sand = union([chunk(0.62, 0.55, 0.13, 0, 0, 0.0), chunk(0.2, 0.22, 0.16, 0.28, 0.2, 0.03), chunk(0.18, 0.16, 0.14, -0.3, -0.14, 0.04), chunk(0.14, 0.16, 0.12, -0.05, 0.33, 0.03)]) | mat("sandcastle", color=(0.91, 0.76, 0.53), roughness=1) | group("squashed")
+pail_red = cone(0.12, 0.165, 0.27, segs=10, at=(0, 0, 0.135)) | cut(cone(0.1, 0.14, 0.27, segs=10, at=(0, 0, 0.165))) | mat("pail", color=(0.93, 0.43, 0.38), roughness=0.5) | group("pail")
+pail_spade = union([cyl(0.018, 0.34, segs=6, at=(0.02, 0, 0.36)), box(0.04, 0.12, 0.035, at=(0.02, 0, 0.53))]) | mat("spade", color=(0.36, 0.66, 0.84), roughness=0.5) | group("pail")
+
+# --- Bits and pieces ---
+conch_shell = union([cone(0.2, 0.03, 0.42, segs=10) | rot(0, 90, 0) | move(-0.16, 0, 0.17), chunk(0.2, 0.19, 0.17, 0.09, 0, 0.17), chunk(0.08, 0.16, 0.16, -0.02, 0, 0.19), chunk(0.06, 0.12, 0.12, -0.15, 0, 0.18)]) | mat("conch", color=(0.99, 0.86, 0.72), roughness=0.5) | group("conch")
+conch_lip = chunk(0.13, 0.1, 0.13, 0.16, 0.1, 0.15) | mat("shell_pink", color=(0.98, 0.70, 0.68), roughness=0.4) | group("conch")
+buoy_float = union([cone(0.46, 0.4, 0.26, segs=12, at=(0, 0, 0.05)), cone(0.3, 0.1, 0.72, segs=10, at=(0, 0, 0.54))]) | mat("buoy", color=(0.92, 0.38, 0.32), roughness=0.5) | group("buoy")
+buoy_band = cone(0.245, 0.19, 0.2, segs=10, at=(0, 0, 0.5)) | scale(1.06, 1.06, 1) | mat("buoy_white", color=(1, 0.98, 0.94), roughness=0.5) | group("buoy")
+buoy_bell = union([cone(0.11, 0.05, 0.15, segs=10, at=(0, 0, 1.03)), bead(0.035, 0, 0, 0.94)]) | mat("play_yellow", color=(0.97, 0.78, 0.35), roughness=0.35) | pivot((0, 0, 1.12)) | group("buoy")
+buoy_frame = union([cyl(0.018, 0.36, segs=5, at=(0, s * 0.14, 1.0)) for s in [1, -1]] + [box(0.04, 0.32, 0.035, at=(0, 0, 1.17))]) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("buoy")
+beachball_a = sphere(0.3, segs=18, rings=12) | intersect(union([extrude2d([(0.02, -0.01), (1, -0.56), (1, 0.56), (0.02, 0.01)], -1, 1) | rot(0, 0, 120 * i) for i in range(3)])) | mat("beach_red", color=(0.94, 0.42, 0.38), roughness=0.4) | group("beachball")
+beachball_b = sphere(0.296, segs=18, rings=12) | mat("beach_white", color=(1, 0.98, 0.94), roughness=0.4) | group("beachball")
+beachball_c = union([chunk(0.1, 0.1, 0.03, 0, 0, 0.285), chunk(0.1, 0.1, 0.03, 0, 0, -0.285)]) | mat("beach_blue", color=(0.35, 0.64, 0.85), roughness=0.4) | group("beachball")
+def star(i) = chunk(0.13, 0.05, 0.035, 0.1, 0, 0.02) | rot(0, 0, 72 * i)
+starfish_star = union([star(i) for i in range(5)]) | mat("starfish", color=(0.97, 0.60, 0.36), roughness=0.9) | group("starfish")
+
+# --- A gull. Standing, wings fold at the shoulder ---
+gull_body = union([chunk(0.22, 0.125, 0.125, 0, 0, 0.27), chunk(0.09, 0.082, 0.085, 0.2, 0, 0.42), chunk(0.08, 0.07, 0.11, 0.15, 0, 0.34)]) | mat("gull", color=(1, 0.99, 0.97), roughness=0.9) | group("gull")
+def gull_wing(s) = union([chunk(0.22, 0.035, 0.09, -0.06, s * 0.115, 0.29), chunk(0.1, 0.025, 0.045, -0.26, s * 0.09, 0.28)]) | mat("gull_grey", color=(0.68, 0.74, 0.80), roughness=0.9) | pivot((0.02, s * 0.1, 0.34))
+gull_wing_L = gull_wing(1) | group("gull")
+gull_wing_R = gull_wing(-1) | group("gull")
+gull_beak = cone(0.032, 0.008, 0.12, segs=6) | rot(0, 98, 0) | move(0.32, 0, 0.41) | mat("gull_beak", color=(0.98, 0.70, 0.25), roughness=0.6) | group("gull")
+gull_legs = union([cyl(0.012, 0.16, segs=5, at=(0.02, s * 0.05, 0.08)) for s in [1, -1]] + [box(0.08, 0.05, 0.012, at=(0.04, s * 0.05, 0.006)) for s in [1, -1]]) | mat("gull_beak", color=(0.98, 0.70, 0.25), roughness=0.6) | group("gull")
+gull_eyes = union([bead(0.014, 0.252, s * 0.066, 0.44) for s in [1, -1]]) | mat("sea_eye", color=(0.08, 0.07, 0.09), roughness=0.15) | group("gull")
+
+# --- Scenery ---
+palm_trunk = union([cone(0.17 - 0.013 * i, 0.135 - 0.011 * i, 0.5, segs=8) | rot(0, 4 + 4 * i, 0) | move(0.03 + 0.045 * i * i * 0.7, 0, 0.24 + 0.44 * i) for i in range(7)]) | mat("palm_trunk", color=(0.66, 0.50, 0.38), roughness=1) | group("palm")
+def frond(a, d) = union([chunk(0.42, 0.13, 0.04, 0.36, 0, -0.02) | rot(0, d * 0.4, 0), chunk(0.4, 0.11, 0.035, 0.92, 0, -0.2) | rot(0, d, 0)]) | rot(0, 0, a) | move(1.22, 0, 3.12)
+palm_leaves = union([frond(51.4 * i, 16 + 7 * (i % 2)) for i in range(7)]) | mat("palm_leaf", color=(0.44, 0.68, 0.40), roughness=0.95) | group("palm")
+palm_nuts = union([bead(0.11, 1.12, 0.1, 2.97), bead(0.11, 1.2, -0.12, 2.95), bead(0.1, 1.33, 0.03, 2.95)]) | mat("coconut", color=(0.45, 0.31, 0.23), roughness=0.9) | group("palm")
+def brolly(k) = union([extrude2d([(0.03, -0.01), (3, -1.2), (3, 1.2), (0.03, 0.01)], 0, 4) | rot(0, 0, 45 * k + 90 * i) for i in range(4)])
+_brolly = cone(1.15, 0.05, 0.42, segs=16, at=(0, 0, 2.0)) | cut(cone(1.11, 0.02, 0.4, segs=16, at=(0, 0, 1.96)))
+brolly_a = _brolly | intersect(brolly(0)) | mat("brolly", color=(0.36, 0.68, 0.74), roughness=0.9) | group("umbrella")
+brolly_b = _brolly | intersect(brolly(1)) | mat("brolly_white", color=(1, 0.97, 0.91), roughness=0.9) | group("umbrella")
+brolly_pole = union([cyl(0.03, 2.2, segs=7, at=(0, 0, 1.1)), bead(0.06, 0, 0, 2.24)]) | mat("dock_beam", color=(0.58, 0.43, 0.33), roughness=1) | group("umbrella")
+towel_cloth = box(1.7, 0.85, 0.02, at=(0, 0, 0.015)) | mat("towel", color=(0.98, 0.79, 0.45), roughness=1) | group("towel")
+towel_stripes = union([box(0.12, 0.86, 0.022, at=(-0.6 + 0.3 * i, 0, 0.017)) for i in range(5)]) | mat("towel_stripe", color=(0.95, 0.52, 0.47), roughness=1) | group("towel")
+rock_stone = union([chunk(0.9, 0.75, 0.55, 0, 0, 0.1), chunk(0.55, 0.5, 0.5, 0.7, 0.35, 0.0), chunk(0.5, 0.45, 0.42, -0.65, -0.35, 0.02)]) | mat("sea_rock", color=(0.62, 0.58, 0.60), roughness=1) | group("rock")
+light_tower = cone(0.62, 0.42, 2.9, segs=14, at=(0, 0, 1.75)) | mat("light_white", color=(1, 0.97, 0.92), roughness=0.9) | group("lighthouse")
+light_bands = union([cone(0.575, 0.535, 0.5, segs=14, at=(0, 0, 1.2)), cone(0.5, 0.46, 0.5, segs=14, at=(0, 0, 2.2))]) | scale(1.04, 1.04, 1) | mat("light_red", color=(0.88, 0.40, 0.36), roughness=0.9) | group("lighthouse")
+light_top = union([cyl(0.56, 0.1, segs=14, at=(0, 0, 3.25)), cone(0.46, 0.04, 0.42, segs=12, at=(0, 0, 4.0))]) | mat("light_red", color=(0.88, 0.40, 0.36), roughness=0.9) | group("lighthouse")
+light_lamp = cyl(0.3, 0.5, segs=10, at=(0, 0, 3.54)) | mat("light_lamp", color=(1.0, 0.92, 0.62), roughness=0.3, emissive=(1.0, 0.8, 0.35)) | group("lighthouse")
+light_door = union([box(0.06, 0.34, 0.6, at=(0.585, 0, 0.6)), cyl(0.17, 0.06, segs=10, axis="x", at=(0.565, 0, 0.9))]) | mat("sandcastle_dark", color=(0.45, 0.34, 0.30), roughness=1) | group("lighthouse")
+light_rocks = union([chunk(1.25, 1.1, 0.5, 0, 0, 0.05), chunk(0.6, 0.55, 0.42, 1.05, -0.5, 0.0), chunk(0.55, 0.5, 0.36, -0.9, 0.75, 0.0), chunk(0.5, 0.55, 0.4, 0.5, 1.0, 0.0)]) | mat("sea_rock", color=(0.62, 0.58, 0.60), roughness=1) | group("lighthouse")
