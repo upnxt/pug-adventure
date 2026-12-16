@@ -25,6 +25,7 @@ import { Yard } from './yard.js';
 
 const HOLD = 420; // ms on the pug before it counts as a big sniff
 const SLEEPY = 20; // seconds without a touch before the pug has a nap
+const STUCK = 8; // seconds of nothing before the finger comes back
 const REMIND = 11; // seconds of nothing before the pug thinks about what's next
 const VIEW = new THREE.Vector3(20, 16.4, 20);
 const SWIRL = '#ff5fa2';
@@ -94,6 +95,7 @@ let pursuit = null; // { left, again }: running after the squirrel
 let untouched = 0; // how long since the player did anything
 let dreaming = 0;
 let quiet = 0; // how long since anything happened
+let played = false; // whether they've found out how to get about
 
 function setScripted(on) {
   scripted = on;
@@ -170,6 +172,7 @@ function keepChasing(dt) {
 async function walkTo(point) {
   if (scripted) return;
   const mine = ++order;
+  played = true;
   game.heading = null;
   errand = false;
   story.followed ||= story.sniffed;
@@ -242,6 +245,7 @@ async function celebrate() {
 async function visit(id) {
   if (scripted) return;
   const mine = ++order;
+  played = true;
   story.followed ||= story.sniffed;
   const here = place;
   errand = true;
@@ -405,7 +409,9 @@ canvas.addEventListener('pointerup', async () => {
   endPress();
   quiet = 0;
   if (looking) return;
-  if (on.pug) {
+  if (on.pug && !story.sniffed && !scripted) {
+    bigSniff(); // what the finger is asking for, and a quick tap will do
+  } else if (on.pug) {
     pug.excite(0.35);
     sound.play('snort');
     if (!scripted) hud.think(story.thought);
@@ -533,7 +539,8 @@ const toScreen = (at) => {
   return [((spot.x + 1) / 2) * innerWidth, ((1 - spot.y) / 2) * innerHeight];
 };
 
-// Shows how to play without a word: hold the pug, then tap where the scent leads
+// Shows how to play without a word: tap the pug, then tap where the scent leads.
+// Anyone already getting about by themselves is left alone, unless they seem stuck
 const lesson = new THREE.Vector3();
 function teach() {
   if (place.riding) {
@@ -543,8 +550,9 @@ function teach() {
   }
   if (place.pointing) return hud.point(place.pointing);
   const idle = !scripted && (pug.asleep || !pug.busy) && !walker.walking;
-  if (idle && !story.sniffed && eyes.on) hud.point(() => hud.sniffSpot);
-  else if (idle && !story.sniffed) hud.point(() => lesson.copy(pug.position).setY(0.75), 'hold');
+  if (story.sniffed ? story.followed : played && quiet < STUCK) hud.point(null);
+  else if (idle && !story.sniffed && eyes.on) hud.point(() => hud.sniffSpot);
+  else if (idle && !story.sniffed) hud.point(() => lesson.copy(pug.position).setY(0.75));
   else if (idle && !story.followed && story.place === 'yard') hud.point(() => lesson.set(place.things.duck.x, 0.1, place.things.duck.z));
   else hud.point(null);
 }
