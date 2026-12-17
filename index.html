@@ -43,6 +43,9 @@
     <path class="cross" d="M8 8l32 32"/>
   </svg>
 </button>
+<button id="restart" aria-label="Start again from the beginning">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg>
+</button>
 <section id="book" aria-label="Nose Book" hidden></section>
 
 <button id="sniff" aria-label="Big sniff">
@@ -53,9 +56,19 @@
 <dialog id="ending" aria-label="The end. Happy birthday, pug!">
   <div class="scene"><img id="ending-pug" alt=""><i class="heart"></i><img id="ending-cake" alt=""></div>
   <div id="ending-stickers"></div>
-  <button id="again" aria-label="Keep exploring" autofocus>
-    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg>
-  </button>
+  <div class="choices">
+    <button id="ending-restart" class="over" aria-label="Start again from the beginning"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg></button>
+    <button id="again" class="on" aria-label="Keep exploring" autofocus><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11l20 13-20 13z"/></svg></button>
+  </div>
+</dialog>
+
+<dialog id="restarting" aria-label="Start again from the beginning? All your stickers will be gone.">
+  <div class="scene"><img id="restart-pug" alt=""><i class="arrow"></i><img id="restart-home" alt=""></div>
+  <div id="restart-stickers"></div>
+  <div class="choices">
+    <button id="restart-yes" class="over" aria-label="Yes, start again"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg></button>
+    <button id="restart-no" class="on" aria-label="No, keep playing" autofocus><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11l20 13-20 13z"/></svg></button>
+  </div>
 </dialog>
 
 <div id="fade"></div>

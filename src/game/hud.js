@@ -48,7 +48,7 @@ class Bubble {
 }
 
 export class Hud {
-  constructor({ pictures, pug, sound, onSniff, onAgain }) {
+  constructor({ pictures, pug, sound, onSniff, onRestart }) {
     Object.assign(this, { pictures, sound });
     const above = new THREE.Vector3();
     this.thinker = () => above.copy(pug.position).setY(pug.position.y + 1.45);
@@ -61,9 +61,14 @@ export class Hud {
     $('ending-cake').src = pictures.partycake;
     $('sniff').addEventListener('click', onSniff);
     $('again').addEventListener('click', () => $('ending').close());
-    $('ending').addEventListener('close', onAgain);
+    // Starting over always asks first: small fingers press everything
+    $('restart-pug').src = pictures.pug;
+    $('restart-home').src = pictures.home;
+    for (const id of ['restart', 'ending-restart']) $(id).addEventListener('click', () => this.askToRestart());
+    $('restart-no').addEventListener('click', () => $('restarting').close());
+    $('restart-yes').addEventListener('click', onRestart);
     $('book-button').addEventListener('click', () => this.toggleBook());
-    for (const id of ['sniff', 'again', 'mute', 'music']) $(id).addEventListener('click', () => sound.play('tap'));
+    for (const id of ['sniff', 'again', 'mute', 'music', 'restart', 'ending-restart', 'restart-no', 'restart-yes']) $(id).addEventListener('click', () => sound.play('tap'));
     $('music').addEventListener('click', () => {
       sound.setMusicOff(!sound.musicOff);
       this.#showMuted();
@@ -145,6 +150,19 @@ export class Hud {
   speak(items, at, seconds = 4) {
     this.speaker = at;
     this.speech.show(items, this.pictures, seconds);
+  }
+
+  askToRestart() {
+    $('ending').close();
+    this.toggleBook(false);
+    // What would be gone
+    $('restart-stickers').replaceChildren(...[...document.querySelectorAll('#book li.got img')].map((i) => {
+      const img = new Image();
+      img.src = i.src;
+      img.alt = '';
+      return img;
+    }));
+    $('restarting').showModal();
   }
 
   hush() {

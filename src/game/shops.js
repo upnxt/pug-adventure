@@ -396,15 +396,9 @@ export class Shops extends Place {
       this.puddle.visible = true;
       this.grownUps.startle(); // oi!
       this.#job(1.2, (u) => this.puddle.scale.setScalar(0.3 + 0.85 * u * (2 - u)));
-      this.jar.position.set(PUDDLE.x + 1.3, 0.17, PUDDLE.z + 0.1);
-      this.jar.rotation.set(Math.PI / 2, 0, 0.6);
+      this.#honeyOnTheFloor();
       story.did.add('honeyDown');
       found('honey');
-      // From now on it's the puddle that counts
-      const t = this.things.honey;
-      this.moveThing('honey', PUDDLE.x, PUDDLE.z, 0.15);
-      t.reach = 1.05;
-      t.stand = { x: PUDDLE.x + 1.05, z: PUDDLE.z - 0.1 };
       setTimeout(() => hud.think(story.thought, 4), 2100);
     },
 
@@ -457,6 +451,28 @@ export class Shops extends Place {
       await enter('park', 'shops');
     },
   };
+
+  /** From now on it's the puddle that counts. */
+  #honeyOnTheFloor() {
+    this.jar.position.set(PUDDLE.x + 1.3, 0.17, PUDDLE.z + 0.1);
+    this.jar.rotation.set(Math.PI / 2, 0, 0.6);
+    const t = this.things.honey;
+    this.moveThing('honey', PUDDLE.x, PUDDLE.z, 0.15);
+    t.reach = 1.05;
+    t.stand = { x: PUDDLE.x + 1.05, z: PUDDLE.z - 0.1 };
+  }
+
+  restore({ did, found }) {
+    if (did.has('honeyDown')) {
+      this.#honeyOnTheFloor();
+      this.puddle.visible = true;
+      this.puddle.scale.setScalar(1.15);
+    }
+    if (found.has('croissant')) {
+      this.remove(this.things.croissant.object);
+      this.retire('croissant');
+    }
+  }
 
   async #allAboard() {
     const { pug, walker, story, hud, sound, fx, setScripted, enter } = this.game;

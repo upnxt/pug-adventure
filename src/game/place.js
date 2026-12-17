@@ -58,6 +58,7 @@ export async function loadKit() {
  *   update    called every frame
  *   heightAt  where the ground is
  *   arrived   called each time the pug comes here, and `left` when it goes
+ *   restore   put everything how the story says it was left, for a game picked up again
  *   ambient   light from all around, if it isn't plain daylight: { sky, ground, strength }
  *   gloom     how dark it is where the pug stands, 0 to 1
  */

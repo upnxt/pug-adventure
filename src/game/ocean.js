@@ -534,6 +534,11 @@ export class Ocean extends Place {
     this.things.castle.object.scale.setScalar(1);
   }
 
+  restore({ did, found }) {
+    this.catches = found.has('oldboot') ? 1 : 0; // only ever the first time
+    if (did.has('hasCatch')) this.game.pug.hold(this.put('fish', 0, 0, 0, 1.15));
+  }
+
   // In up to its chin, making waves, and a good shake afterwards
   #swim(dt) {
     const { pug, walker, sound, fx } = this.game, { x, z } = pug.position;

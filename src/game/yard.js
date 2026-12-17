@@ -150,9 +150,7 @@ export class Yard extends Place {
           this.duck.rotation.x = u * Math.PI * 2;
         },
       });
-      this.moveThing('duck', this.duck.position.x, this.duck.position.z, 0.25);
-      dug.hit.scale.setScalar(0.75);
-      dug.reach = 0.95;
+      this.#duckLies();
       found('duck');
       await celebrate();
       await this.#windChanges();
@@ -285,6 +283,29 @@ export class Yard extends Place {
     story.sniffed = true;
     showTrail('amazing', 14);
     hud.think(['swirl']);
+  }
+
+  #duckLies() {
+    const t = this.things.duck;
+    this.moveThing('duck', this.duck.position.x, this.duck.position.z, 0.25);
+    t.hit.scale.setScalar(0.75);
+    t.reach = 0.95;
+  }
+
+  restore({ found, canEscape }) {
+    const { sausage, duck } = this.things;
+    if (found.has('sausage')) {
+      this.remove(sausage.object);
+      this.retire('sausage');
+    }
+    if (found.has('duck')) {
+      this.#digOut('duck', 1);
+      this.duck = this.put('duck', duck.x + 1, duck.z - 0.35, -0.6, 1.15);
+      this.duck.position.y = 0.02;
+      this.#duckLies();
+    }
+    if (found.has('amazing')) this.#digOut('amazing', 1);
+    this.told = canEscape;
   }
 
   #squeak() {

@@ -65,6 +65,8 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
 
 #mute { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 16px; width: 56px; height: 56px; border-radius: 50%; }
 #music { position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 66px); left: 16px; width: 56px; height: 56px; border-radius: 50%; }
+#restart { position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 132px); left: 16px; width: 56px; height: 56px; border-radius: 50%; }
+#restart svg { width: 32px; stroke-width: 5; }
 #music svg { width: 32px; stroke-width: 4; }
 #music .dot { fill: var(--ink); }
 #music .cross { display: none; stroke: var(--red); stroke-width: 5; }
@@ -107,10 +109,22 @@ dialog { border: 0; border-radius: 36px; padding: 28px; width: min(420px, calc(1
 dialog::backdrop { background: rgb(58 47 44 / .45); }
 .scene { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .scene img { width: 116px; height: 116px; }
-#ending-pug { border-radius: 50%; background: #c6dff0; }
+#ending-pug, #restart-pug { border-radius: 50%; background: #c6dff0; }
 #ending-stickers { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 18px 0 22px; }
 #ending-stickers img { width: 100%; aspect-ratio: 1; display: block; }
-#again { width: 84px; height: 84px; margin: 0 auto; border-radius: 50%; background: var(--red); }
-#again svg { width: 48px; stroke: var(--paper); stroke-width: 6; }
+/* Going, going... */
+#restart-stickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-height: 132px; overflow: hidden; margin: 16px 0 20px; }
+#restart-stickers img { width: 40px; height: 40px; animation: going 2.4s ease-in infinite; }
+#restart-stickers img:nth-child(3n) { animation-delay: .25s; }
+#restart-stickers img:nth-child(3n + 1) { animation-delay: .5s; }
+@keyframes going { 0%, 25% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; transform: translateY(26px) rotate(30deg) scale(.5); } }
+.choices { display: flex; align-items: center; justify-content: center; gap: 34px; }
+.choices button { border-radius: 50%; }
+.choices svg { stroke: var(--paper); stroke-width: 6; }
+.choices .over { width: 66px; height: 66px; background: var(--red); }
+.choices .over svg { width: 36px; }
+/* The safe one is the big one */
+.choices .on { width: 92px; height: 92px; background: #4fa36a; }
+.choices .on svg { width: 54px; fill: var(--paper); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 4s !important; transition-duration: .01s !important; } }

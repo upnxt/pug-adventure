@@ -560,6 +560,18 @@ export class Home extends Place {
     return this.aloft;
   }
 
+  restore({ did, found }) {
+    // Closed just as the last lantern was lit? Then light it again, or they'd wait for ever
+    if (!did.has('surprised') && this.#lit.length === this.lamps.length) did.delete('lit-kitchen');
+    if (did.has('cakeEaten')) {
+      this.eat(this.cake.getObjectByName('cake'), 1, { crumbs: [] });
+      this.cake.getObjectByName('candles').visible = false;
+    }
+    if (!found.has('present')) return;
+    this.unwrapped = true;
+    for (const name of ['present_lid', 'present_bow']) this.things.present.object.getObjectByName(name).rotation.z = 2;
+  }
+
   arrived() {
     const { sound } = this.game, { you, cake } = this, party = this.#is('surprised');
     this.jobs = [];

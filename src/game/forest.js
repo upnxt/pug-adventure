@@ -489,6 +489,11 @@ export class Forest extends Place {
     return this.aloft;
   }
 
+  restore({ did }) {
+    for (const spot of GLOWS) if (did.has(`glow-${spot}`)) this.fireflies.release(spot);
+    this.together = did.has('hogletFollows');
+  }
+
   arrived() {
     const { story } = this.game, { hoglet } = this;
     this.jobs = [];
@@ -496,7 +501,14 @@ export class Forest extends Place {
     this.trail = [];
     this.squash = 0;
     if (this.#home) this.#stayHome();
-    else {
+    else if (this.together) {
+      // Picked up from last time, with a small friend in tow
+      const { pug } = this.game;
+      hoglet.position.set(pug.position.x - 0.9 * Math.cos(pug.rotation.y), 0, pug.position.z + 0.9 * Math.sin(pug.rotation.y));
+      hoglet.want.curl = hoglet.now.curl = 0;
+      this.solids.delete('hedgehog');
+      this.ready();
+    } else {
       // If it was left behind, it went back to where it knew
       story.did.delete('hogletFollows');
       hoglet.position.set(LOST.x, 0, LOST.z);
@@ -508,6 +520,7 @@ export class Forest extends Place {
       this.moveThing('hedgehog', LOST.x, LOST.z);
       this.ready();
     }
+    this.together = false;
     this.skunk.position.set(SKUNK.x, 0, SKUNK.z);
     this.skunk.rotation.y = 0;
     Object.assign(this.skunk.want, { up: 0, sorry: 0 });

@@ -17,6 +17,7 @@ const PEEK = { y: 0.3, z: -0.32 }; // where the pug fits in the hen house door
 const GATE = { hinge: 7.4, x: 8.5 };
 const COW = { x: 8.5, z: -5.0 };
 const ASIDE = { x: 10.5, z: -3.0 }; // where the cow goes when she's happy
+const UP = new THREE.Vector3(0, 1, 0);
 const HIDING = ['hay', 'mud', 'hen'];
 const MUDDY = { wool: 'muddywool', null: 'mud' };
 const CLEAN = { muddywool: 'wool', mud: null };
@@ -197,13 +198,46 @@ export class Farm extends Place {
     const { story, sound, fx } = this.game;
     const i = this.lambs.indexOf(lamb);
     lamb.state = 'going';
-    await lamb.walk([{ x: PEN.door + 0.1, z: PEN.z }, { x: PEN.x - 1.0 + i * 0.85, z: PEN.z + [0.75, -0.8, 0.8][i] }], 2.2);
+    await lamb.walk([{ x: PEN.door + 0.1, z: PEN.z }, this.#bedFor(lamb)], 2.2);
     lamb.state = 'home';
     lamb.want.happy = 1;
     sound.play('baa', { pitch: 1.55 + i * 0.1, volume: 0.8 });
     fx.hearts.emit(6, lamb.position.clone().setY(0.9), new THREE.Vector3(0, 1.1, 0), { wild: 0.7, life: 1.1 });
     story.did.add(`home-${lamb.spot}`);
     if (this.lambs.every((l) => l.state === 'home')) await this.#allHome();
+  }
+
+  #cowStandsAside() {
+    this.solids.set('cow', { x: ASIDE.x, z: ASIDE.z, r: 0.95 });
+    this.moveThing('cow', ASIDE.x, ASIDE.z, 1.2);
+    this.things.cow.stand = { x: ASIDE.x - 1.6, z: ASIDE.z + 1.4 };
+    this.ready();
+  }
+
+  #bedFor(lamb) {
+    const i = this.lambs.indexOf(lamb);
+    return { x: PEN.x - 1.0 + i * 0.85, z: PEN.z + [0.75, -0.8, 0.8][i] };
+  }
+
+  restore({ did }) {
+    for (const lamb of this.lambs) {
+      const home = did.has(`home-${lamb.spot}`);
+      if (!home && !did.has(`lamb-${lamb.spot}`)) continue;
+      this.met = lamb.visible = true;
+      lamb.state = home ? 'home' : 'following'; // arrived() brings it to the pug
+      lamb.want.stuck = lamb.now.stuck = 0;
+      const bed = this.#bedFor(lamb);
+      lamb.position.set(bed.x, 0, bed.z);
+    }
+    if (this.met) {
+      this.ewe.position.set(PEN.x + 0.9, 0, PEN.z);
+      this.ewe.rotation.y = 0.4;
+    }
+    if (!did.has('lambsHome')) return;
+    this.cow.position.set(ASIDE.x, 0, ASIDE.z);
+    this.cow.rotation.y = -2.36;
+    this.#cowStandsAside();
+    this.gate.rotation.y = 1.7;
   }
 
   async #allHome() {
@@ -241,10 +275,7 @@ export class Farm extends Place {
     this.solids.delete('cow');
     await this.cow.walk([{ x: 9.6, z: -3.9 }, ASIDE], 1.3);
     await this.cow.face(ASIDE.x - 5, ASIDE.z + 5);
-    this.solids.set('cow', { x: ASIDE.x, z: ASIDE.z, r: 0.95 });
-    this.moveThing('cow', ASIDE.x, ASIDE.z, 1.2);
-    this.things.cow.stand = { x: ASIDE.x - 1.6, z: ASIDE.z + 1.4 };
-    this.ready();
+    this.#cowStandsAside();
     sound.play('creak');
     await this.#job(1.1, (u) => { this.gate.rotation.y = 1.7 * smoothstep(u, 0, 1); });
     hud.speak(['pug', 'arrow', 'swirl'], () => this.#top(this.cow, 1.0, 2.4), 4);
@@ -588,6 +619,8 @@ export class Farm extends Place {
     const { story } = this.game;
     this.aloft = this.inside = false;
     this.trail = [];
+    const { pug } = this.game;
+    this.#followers.forEach((lamb, i) => lamb.position.copy(pug.position).add(new THREE.Vector3(-0.95 - 0.75 * i, 0, 0).applyAxisAngle(UP, pug.rotation.y)));
     if (this.met) return;
     // First time here: off the truck, into the pen, and wait... where are the lambs?
     this.met = true;

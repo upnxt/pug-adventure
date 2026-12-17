@@ -17,6 +17,7 @@ import { loadKit } from './place.js';
 import { lineUp } from './people.js';
 import { Planes } from './planes.js';
 import { BLUE, YELLOW, makeBaby } from './puppy.js';
+import { Save, drawer, pack } from './save.js';
 import { Shops } from './shops.js';
 import { SMELLS, Story } from './story.js';
 import { Squirrel } from './squirrel.js';
@@ -67,7 +68,7 @@ const fx = {
   hearts: new Particles(30, { color: SWIRL, size: 0.07, gravity: -0.6, drag: 2 }),
 };
 scene.add(trails, ...Object.values(fx));
-const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onAgain: () => {} });
+const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onRestart: () => startOver() });
 
 // What places can use to make things happen
 const game = { pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
@@ -112,7 +113,8 @@ function setScripted(on) {
 
 let daylight = DAYLIGHT.strength; // before any gloom
 
-function arrive(name, from) {
+/** `at` is exactly where, for picking up from last time: [x, z, turn]. */
+function arrive(name, from, at = null) {
   if (place) {
     place.left?.();
     scene.remove(place);
@@ -134,7 +136,7 @@ function arrive(name, from) {
   ambient.color.set(sky);
   ambient.groundColor.set(ground);
   daylight = strength;
-  const start = place.starts[from];
+  const start = at ? { x: at[0], z: at[1], turn: at[2] } : place.starts[from];
   pug.position.set(start.x, place.heightAt(start.x, start.z), start.z);
   pug.rotation.y = start.turn;
   trails.clear();
@@ -482,7 +484,7 @@ const held = () => {
 };
 
 addEventListener('keydown', (e) => {
-  if (!eyes.on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#ending').open) return;
+  if (!eyes.on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
   if (KEYS[e.code]) {
     e.preventDefault();
     keys.set(e.code, KEYS[e.code]);
@@ -547,7 +549,42 @@ const resize = () => {
 };
 addEventListener('resize', resize);
 resize();
-arrive('yard', 'home');
+
+// --- Remembering ---------------------------------------------------------------
+
+const save = new Save(drawer);
+let saveIn = 0;
+
+/** Never in the middle of something that plays by itself: that would be half done. */
+function remember() {
+  if (scripted || place.lifted) return;
+  const { position, rotation, wearing } = pug;
+  save.write(pack(story, { x: position.x, z: position.z, turn: rotation.y, wearing }));
+}
+
+function pickUp() {
+  const was = save.read(Object.keys(places));
+  if (!was) return arrive('yard', 'home');
+  for (const id of was.found) story.found.add(id);
+  for (const thing of was.did) story.did.add(thing);
+  Object.assign(story, { place: was.place, sniffed: was.sniffed, followed: was.followed || was.found.length > 0 });
+  for (const p of Object.values(places)) p.restore?.(story);
+  if (was.wearing) pug.wear(was.wearing);
+  const here = places[was.place], fits = was.at && here.paths.free(was.at[0], was.at[1]);
+  arrive(was.place, Object.keys(here.starts)[0], fits ? was.at : null);
+  played = was.sniffed || was.found.length > 0;
+}
+
+/** Right back to the yard, with nothing smelled yet. */
+async function startOver() {
+  save.clear();
+  await hud.fade(true);
+  location.reload();
+}
+
+pickUp();
+addEventListener('pagehide', remember);
+addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
 
 const spot = new THREE.Vector3();
 const toScreen = (at) => {
@@ -588,7 +625,7 @@ function nap(dt) {
     }
     return;
   }
-  const resting = !scripted && pug.swimming < 0.3 && !errand && !pug.busy && !walker.walking && !document.querySelector('#ending').open;
+  const resting = !scripted && pug.swimming < 0.3 && !errand && !pug.busy && !walker.walking && !document.querySelector('dialog[open]');
   untouched = resting ? untouched + dt : 0;
   if (untouched < SLEEPY) return;
   untouched = 0;
@@ -623,7 +660,6 @@ function seeThroughEyes(on) {
   hud.setEyes(on);
   showBeyond();
 }
-localStorage.removeItem('pug-eyes'); // from when there was a button for it
 
 let time = 0;
 function frame(dt) {
@@ -643,13 +679,17 @@ function frame(dt) {
   trails.update(dt);
   for (const f of Object.values(fx)) f.update(dt);
   sound.update(dt, Boolean(pug.asleep));
-  planes.update(dt, !scripted && !errand && (pug.asleep || !pug.busy) && !pug.held && story.followed && !document.querySelector('#ending').open, eye);
+  planes.update(dt, !scripted && !errand && (pug.asleep || !pug.busy) && !pug.held && story.followed && !document.querySelector('dialog[open]'), eye);
 
   nap(dt);
   quiet = scripted || pug.busy || walker.walking ? 0 : quiet + dt;
   if (quiet > REMIND && story.sniffed) {
     quiet = 0;
     hud.think(story.thought);
+  }
+  if ((saveIn -= dt) < 0) {
+    saveIn = 2;
+    remember();
   }
   ring.material.opacity = Math.max(0, ring.material.opacity - dt * 1.6);
   ring.scale.setScalar(1.5 - 0.5 * ring.material.opacity);

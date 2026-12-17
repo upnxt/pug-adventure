@@ -36,6 +36,7 @@ There's a first-person view with no button for it: in development, run `__game.s
 | `src/game/fireflies.js` | Swarms of fireflies: shy at home, then round the pug once they're freed |
 | `src/game/party.js` | Everyone who comes to the surprise party: where they hide, where they end up, and their hats |
 | `src/game/pace.js` | Draws a little less sharply on huge screens, and on computers that can't keep up |
+| `src/game/save.js` | Remembers the game in the browser, and forgets it when asked to start over. Each place's `restore()` puts things back how the story says they were: anything new that changes for good needs a line there |
 | `src/game/puppy.js` | The baby pugs, one in the yard's yellow boots and one in the street's mailbox, who follow and copy the big one |
 | `src/game/skating.js` | How a skateboard rolls, for the pug and for the baby on its mini one |
 | `src/game/squirrel.js` | Peeks from the yard's tree, gets chased, rides on the pug around the yard for up to five minutes |

@@ -417,9 +417,14 @@ export class Street extends Place {
     this.shake = 1;
     this.shades.rotation.x = 0.2; // a bit less cool
     this.cat.hiss();
+    fx.dust.emit(40, new THREE.Vector3(5.4, 0.9, -1.5), new THREE.Vector3(1.2, 1.8, 0), { wild: 3.4, life: 0.8 });
+    this.#job(0.95, this.#spill());
+  }
+
+  /** Over go the bins, and out comes the fish. Returns what to call with 0 to 1 as they go. */
+  #spill() {
     const [a, b] = this.bins;
     const fish = this.things.fish.object;
-    fx.dust.emit(40, new THREE.Vector3(5.4, 0.9, -1.5), new THREE.Vector3(1.2, 1.8, 0), { wild: 3.4, life: 0.8 });
 
     const lids = [a, b].map((bin, i) => {
       const lid = bin.getObjectByName('bin_lid');
@@ -427,7 +432,7 @@ export class Street extends Place {
       return { lid, from: lid.position.clone(), to: i ? [5.6, 0.1, -2.6] : [7.3, 0.1 - 0.13, 1.1] };
     });
     const start = fish.position.clone();
-    this.#job(0.95, (u) => {
+    const tip = (u) => {
       const fall = Math.min(1, u * 1.25) ** 2;
       a.position.set(THREE.MathUtils.lerp(5.7, 6.0, u), 0.42 * Math.sin((fall * Math.PI) / 2), THREE.MathUtils.lerp(-1.55, -0.5, u));
       a.rotation.set(0, 0.12 * u, (-fall * Math.PI) / 2);
@@ -439,12 +444,43 @@ export class Street extends Place {
       }
       fish.position.set(THREE.MathUtils.lerp(start.x, FISH_AT.x, u), THREE.MathUtils.lerp(start.y, 0.02, u) + 6 * u * (1 - u), THREE.MathUtils.lerp(start.z, FISH_AT.z, u));
       fish.rotation.z = u * Math.PI * 4;
-    });
+    };
     this.solids.set('bin0', { x: 6.6, z: -0.55, hx: 0.65, hz: 0.45 });
     this.solids.set('bin1', { x: 6.5, z: -2.5, hx: 0.45, hz: 0.65 });
     this.moveThing('fish', FISH_AT.x, FISH_AT.z, 0.15);
     this.things.fish.reach = 0.95;
     this.things.fish.hit.scale.setScalar(0.75);
+    return tip;
+  }
+
+  restore({ did }) {
+    const { cat } = this, { object: fish } = this.things.fish;
+    if (did.has('fishDown')) this.#spill()(1);
+    if (did.has('carrying')) {
+      this.game.pug.hold(fish);
+      this.retire('fish');
+    }
+    if (did.has('friends')) {
+      this.#serveFish();
+      this.eat(fish, 1, { leave: true, crumbs: [] });
+      this.retire('fish');
+      Object.assign(cat.want, { loaf: 0, happy: 1 });
+      Object.assign(cat.now, cat.want);
+      cat.position.set(GATE.x, 0, -4.1);
+      cat.rotation.y = TOWARDS_ROAD;
+      this.gateOpen = 1;
+      this.gate.rotation.y = 1.75;
+      this.#followCat();
+    }
+    this.ready();
+  }
+
+  /** On its side, across the screen, so the bones show at the end. */
+  #serveFish() {
+    const { object: fish } = this.things.fish;
+    fish.position.set(GIFT.x, 0.08, GIFT.z);
+    fish.rotation.set(-Math.PI / 2, Math.PI / 4, 0, 'YXZ');
+    fish.scale.setScalar(1);
   }
 
   async #giveFish() {
@@ -459,10 +495,7 @@ export class Street extends Place {
       onProgress: (t) => {
         if (t < 0.5 || !pug.held) return;
         pug.letGo(this);
-        // On its side, across the screen, so the bones show at the end
-        fish.position.set(GIFT.x, 0.08, GIFT.z);
-        fish.rotation.set(-Math.PI / 2, Math.PI / 4, 0, 'YXZ');
-        fish.scale.setScalar(1);
+        this.#serveFish();
       },
     });
     story.did.delete('carrying');

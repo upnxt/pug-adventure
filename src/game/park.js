@@ -373,14 +373,53 @@ export class Park extends Place {
       b.set(lerp(x0, 0.45, u), lerp(0.1, BALL, u) + 1.4 * u * (1 - u), lerp(0.15, -0.62, u));
       ball.rotation.x = -5 - u * 4;
     });
-    this.moveThing('ball', 0.45, -0.62, 0.2);
-    this.things.ball.reach = 0.95;
-    this.things.ball.stand = null;
+    this.#ballLands();
     story.did.add('ballAshore');
     ducks.carryOn();
     await celebrate();
     setScripted(false);
     hud.think(story.thought, 4);
+  }
+
+  #ballLands() {
+    this.moveThing('ball', 0.45, -0.62, 0.2);
+    this.things.ball.reach = 0.95;
+    this.things.ball.stand = null;
+  }
+
+  /** From now on it's there to climb on. */
+  #dogByTheWall() {
+    this.solids.set('bigdog', { x: CLIMB.x, z: CLIMB.z, hx: 1.3, hz: 0.45 });
+    this.moveThing('bigdog', CLIMB.x, CLIMB.z, 0.7);
+    this.things.bigdog.stand = { x: CLIMB.x, z: CLIMB.z + 1.45 };
+    this.things.wall.stand = this.things.bigdog.stand;
+    this.ready();
+  }
+
+  restore({ did, found }) {
+    const { pug } = this.game, { dog } = this, { ball, icecream } = this.things;
+    if (found.has('icecream')) {
+      icecream.object.visible = false;
+      this.retire('icecream');
+    }
+    if (did.has('hasBread')) pug.hold(this.bread = this.put('bread', 0, 0));
+    if (did.has('ballAshore')) {
+      this.#ballLands();
+      ball.object.position.set(0.45, BALL, -0.62);
+    }
+    if (did.has('hasBall')) {
+      pug.hold(ball.object);
+      this.retire('ball');
+    }
+    if (!did.has('bigFriend')) return;
+    this.retire('ball');
+    dog.head.add(ball.object);
+    ball.object.position.set(0.8, 0.16, 0);
+    Object.assign(dog.want, { lie: 1, sad: 0, happy: 1 });
+    Object.assign(dog.now, dog.want);
+    dog.position.set(CLIMB.x + 0.3, 0, CLIMB.z);
+    dog.rotation.y = Math.PI;
+    this.#dogByTheWall();
   }
 
   async #giveBall() {
@@ -434,14 +473,10 @@ export class Park extends Place {
     hud.refresh(story);
 
     // This way
-    this.solids.set('bigdog', { x: CLIMB.x, z: CLIMB.z, hx: 1.3, hz: 0.45 });
+    this.#dogByTheWall();
     await dog.walk([{ x: 7.2, z: -4.4 }, { x: CLIMB.x + 0.3, z: CLIMB.z }], 2.2);
     await dog.face(CLIMB.x - 9, CLIMB.z);
     dog.want.lie = 1;
-    this.moveThing('bigdog', CLIMB.x, CLIMB.z, 0.7);
-    this.things.bigdog.stand = { x: CLIMB.x, z: CLIMB.z + 1.45 };
-    this.things.wall.stand = this.things.bigdog.stand;
-    this.ready();
     await this.#wait(0.5);
     setScripted(false);
     showTrail('wall', 14);
