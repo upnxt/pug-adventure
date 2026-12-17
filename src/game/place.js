@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPaths } from './paths.js';
 
 const GIRTH = 0.36;
+// Scenery there's a lot of, and that never moves once it's been put down
+const STILL = new Set(['wall', 'pillar', 'hedge', 'rails', 'fence', 'pine', 'fern', 'glowcap', 'dock', 'dockpost', 'palm', 'bale', 'boulder', 'stone', 'reeds']);
 const unseen = new THREE.MeshBasicMaterial({ visible: false });
 
 /** Every model from every place, by name. */
 export async function loadKit() {
   const loader = new GLTFLoader();
-  const files = await Promise.all(['yard', 'street', 'park', 'shops', 'farm', 'ocean'].map((n) => loader.loadAsync(`./models/${n}.glb`)));
+  const files = await Promise.all(['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'].map((n) => loader.loadAsync(`./models/${n}.glb`)));
   const kit = new THREE.Group();
   for (const { scene } of files) {
     scene.traverse((o) => {
@@ -20,6 +23,20 @@ export async function loadKit() {
     });
     kit.add(scene);
   }
+  // The same hedgehog, but somebody's mother
+  const mum = kit.getObjectByName('hedgehog').clone();
+  mum.name = 'hogmum';
+  mum.add(...kit.getObjectByName('hogflower').clone().children);
+  kit.add(mum);
+  // The cake, ready to carry in
+  const cake = new THREE.Group();
+  cake.name = 'partycake';
+  for (const [name, y] of [['cakestand', 0], ['cake', 0.16], ['candles', 0.16]]) {
+    const part = kit.getObjectByName(name).clone();
+    part.position.y = y;
+    cake.add(part);
+  }
+  kit.add(cake);
   // The same plane, but better
   const golden = kit.getObjectByName('plane').clone();
   golden.name = 'goldplane';
@@ -40,8 +57,9 @@ export async function loadKit() {
  *   special   what happens at a thing, by id, instead of a plain sniff
  *   update    called every frame
  *   heightAt  where the ground is
- *   arrived   called each time the pug comes here
+ *   arrived   called each time the pug comes here, and `left` when it goes
  *   ambient   light from all around, if it isn't plain daylight: { sky, ground, strength }
+ *   gloom     how dark it is where the pug stands, 0 to 1
  */
 export class Place extends THREE.Group {
   things = {};
@@ -119,6 +137,31 @@ export class Place extends THREE.Group {
   /** Work out where the pug fits. Call again whenever something solid moves. */
   ready() {
     this.paths = createPaths(this.bounds, [...this.solids.values()], GIRTH);
+  }
+
+  /** Stick all the still scenery together, a piece for each colour, so there's less to draw. */
+  bake() {
+    const things = new Set(Object.values(this.things).map((t) => t.object));
+    const groups = new Map();
+    this.updateMatrixWorld(true);
+    const here = this.matrixWorld.clone().invert();
+    for (const object of this.children.filter((o) => STILL.has(o.name) && !things.has(o))) {
+      object.traverse((o) => {
+        if (!o.isMesh) return;
+        const { material: m } = o, key = `${m.name} ${m.color.getHexString()}`;
+        if (!groups.has(key)) groups.set(key, { material: m, pieces: [] });
+        const piece = new THREE.BufferGeometry();
+        const from = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+        for (const name of ['position', 'normal']) piece.setAttribute(name, from.attributes[name].clone());
+        groups.get(key).pieces.push(piece.applyMatrix4(here.clone().multiply(o.matrixWorld)));
+      });
+      this.remove(object);
+    }
+    for (const { material, pieces } of groups.values()) {
+      const mesh = new THREE.Mesh(mergeGeometries(pieces), material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.add(mesh);
+    }
   }
 
   moveThing(id, x, z, height) {

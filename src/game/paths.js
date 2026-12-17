@@ -12,13 +12,15 @@ export function createPaths(bounds, solids, girth) {
   const cols = Math.round((bounds.maxX - bounds.minX) / CELL) + 1;
   const rows = Math.round((bounds.maxZ - bounds.minZ) / CELL) + 1;
 
+  // Asked thousands of times for each path, so it's written to be quick
   const free = (x, z) => {
     if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return false;
-    return solids.every((s) => {
-      if (s.r !== undefined) return Math.hypot(x - s.x, z - s.z) >= s.r + girth;
-      const dx = Math.max(0, Math.abs(x - s.x) - s.hx), dz = Math.max(0, Math.abs(z - s.z) - s.hz);
-      return Math.hypot(dx, dz) >= girth;
-    });
+    for (const s of solids) {
+      const round = s.r !== undefined, reach = round ? s.r + girth : girth;
+      const dx = Math.max(0, Math.abs(x - s.x) - (round ? 0 : s.hx)), dz = Math.max(0, Math.abs(z - s.z) - (round ? 0 : s.hz));
+      if (dx < reach && dz < reach && dx * dx + dz * dz < reach * reach) return false;
+    }
+    return true;
   };
 
   const at = (i) => ({ x: bounds.minX + (i % cols) * CELL, z: bounds.minZ + Math.floor(i / cols) * CELL });
@@ -27,10 +29,16 @@ export function createPaths(bounds, solids, girth) {
   /** The closest spot to a point where the pug fits. */
   const nearest = (x, z) => {
     let best = -1, bestD = Infinity;
-    for (let i = 0; i < open.length; i++) {
-      if (!open[i]) continue;
-      const p = at(i), d = (p.x - x) ** 2 + (p.z - z) ** 2;
-      if (d < bestD) [best, bestD] = [i, d];
+    for (let r = 0, i = 0; r < rows; r++) {
+      const dz = bounds.minZ + r * CELL - z;
+      for (let c = 0; c < cols; c++, i++) {
+        if (!open[i]) continue;
+        const dx = bounds.minX + c * CELL - x, d = dx * dx + dz * dz;
+        if (d < bestD) {
+          best = i;
+          bestD = d;
+        }
+      }
     }
     return best;
   };
@@ -49,11 +57,11 @@ export function createPaths(bounds, solids, girth) {
     const cost = new Float32Array(open.length).fill(Infinity);
     const came = new Int32Array(open.length).fill(-1);
     const done = new Uint8Array(open.length);
-    const goal = at(end);
-    const guess = (i) => Math.hypot(at(i).x - goal.x, at(i).z - goal.z);
+    const goal = at(end), goalC = end % cols, goalR = Math.floor(end / cols);
+    const guess = (c, r) => CELL * Math.sqrt((c - goalC) ** 2 + (r - goalR) ** 2);
     const heap = new Heap();
     cost[start] = 0;
-    heap.push(start, guess(start));
+    heap.push(start, 0);
 
     while (heap.size) {
       const i = heap.pop();
@@ -66,11 +74,11 @@ export function createPaths(bounds, solids, girth) {
           const nc = c + dc, nr = r + dr, n = nr * cols + nc;
           if ((!dr && !dc) || nc < 0 || nr < 0 || nc >= cols || nr >= rows || !open[n]) continue;
           if (dr && dc && !(open[r * cols + nc] && open[nr * cols + c])) continue; // no squeezing past corners
-          const next = cost[i] + CELL * Math.hypot(dr, dc);
+          const next = cost[i] + (dr && dc ? CELL * Math.SQRT2 : CELL);
           if (next < cost[n]) {
             cost[n] = next;
             came[n] = i;
-            heap.push(n, next + guess(n));
+            heap.push(n, next + guess(nc, nr));
           }
         }
       }

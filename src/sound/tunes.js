@@ -67,6 +67,38 @@ export const TUNES = {
       [[0, 74, 1], [1, 79, 1], [2, 83, 1]], [[0, 81, 2], [2, 78, 1]], [[0, 79, 1], [1, 76, 2]], [[0, 74, 3]],
     ],
   },
+  // Nearly bedtime. Somebody's left a light on
+  home: {
+    bpm: 60, beats: 4, key: 5, picks: 'guitar', sings: 'felt',
+    chords: [major(41), minor(50), chord(46, 0, 4, 7, 11), chord(48, 0, 5, 7), major(41), minor(45), chord(46, 0, 4, 7, 11), major(48)],
+    arp: [0, 2, 4, null, 3, 5, 4, null],
+    melody: [
+      [[0, 72, 1.5], [2, 69, 2]], [[0, 74, 1], [1, 72, 1], [2, 69, 2]], [[0, 74, 1.5], [2, 77, 2]], [[0, 72, 3.5]],
+      [[0, 77, 1], [1, 76, 1], [2, 72, 2]], [[0, 76, 1.5], [2, 72, 2]], [[0, 74, 1], [1, 72, 1], [2, 70, 2]], [[0, 72, 3.5]],
+    ],
+  },
+  // You know this one. (It belongs to everybody: it's in the public domain)
+  party: {
+    bpm: 104, beats: 3, key: 5, picks: 'ukulele', sings: 'box', soon: 0.4, always: true,
+    chords: [major(41), major(48), chord(48, 0, 4, 7, 10), major(41), major(41), chord(48, 0, 4, 7, 10), major(41), major(41)],
+    arp: [0, null, 3, null, 4, null],
+    melody: [
+      [[0, 74, 1], [1, 72, 1], [2, 77, 1]], [[0, 76, 2], [2, 72, 0.75], [2.75, 72, 0.25]],
+      [[0, 74, 1], [1, 72, 1], [2, 79, 1]], [[0, 77, 2], [2, 72, 0.75], [2.75, 72, 0.25]],
+      [[0, 84, 1], [1, 81, 1], [2, 77, 1]], [[0, 76, 1], [1, 74, 1], [2, 82, 0.75], [2.75, 82, 0.25]],
+      [[0, 81, 1], [1, 77, 1], [2, 79, 1]], [[0, 77, 2], [2, 72, 0.75], [2.75, 72, 0.25]],
+    ],
+  },
+  // Under the trees, with the first stars. A music box, a long way off
+  forest: {
+    bpm: 58, beats: 4, key: 0, picks: 'felt', sings: 'box',
+    chords: [chord(45, 0, 3, 7, 10), major(41), major(48), major(43), minor(45), minor(50), chord(41, 0, 4, 7, 11), chord(43, 0, 5, 7)],
+    arp: [0, null, 2, 4, null, 3, 5, null],
+    melody: [
+      [[0, 76, 1.5], [2, 81, 2]], [[0, 81, 1], [1, 79, 1], [2, 77, 2]], [[0, 76, 2], [2, 72, 1], [3, 74, 1]], [[0, 74, 3.5]],
+      [[0, 72, 1], [1, 76, 1], [2, 81, 2]], [[0, 81, 1.5], [2, 77, 1], [3, 74, 1]], [[0, 72, 1], [1.5, 76, 0.5], [2, 79, 2]], [[0, 79, 1.5], [2, 74, 2]],
+    ],
+  },
   // Sunset. Slow picking, and someone whistling on their way home
   farm: {
     bpm: 62, beats: 4, key: 9, picks: 'guitar', sings: 'flute',

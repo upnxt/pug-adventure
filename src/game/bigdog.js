@@ -12,6 +12,7 @@ export class BigDog extends Animal {
     super(model, HEAD, { lie: 1, sad: 1, happy: 0, walk: 0 });
     this.bounce = 0;
     this.woof = 0;
+    this.wagged = 0;
   }
 
   bark() {
@@ -27,6 +28,7 @@ export class BigDog extends Animal {
   update(dt) {
     this.tick(dt, { lie: 5 });
     const { now, parts, time: t } = this;
+    this.wagged += dt * (3 + 7 * now.happy);
     this.woof = Math.max(0, this.woof - dt);
     const woof = Math.sin(Math.min(1, this.woof / 0.4) * Math.PI);
     const jump = this.bounce > 0 ? Math.abs(Math.sin(this.bounce * Math.PI * 2)) * 0.35 : 0;
@@ -41,7 +43,7 @@ export class BigDog extends Animal {
     }
 
     // The tail tells you everything
-    parts.big_tail.rotation.y = Math.sin(t * (3 + 13 * now.happy)) * (0.08 + 0.75 * now.happy);
+    parts.big_tail.rotation.y = Math.sin(this.wagged) * (0.08 + 0.75 * now.happy);
     parts.big_tail.rotation.z = 0.75 * now.sad;
 
     this.head.rotation.z = -0.42 * now.sad * now.lie + 0.03 * Math.sin(t * 1.5) + 0.22 * woof;

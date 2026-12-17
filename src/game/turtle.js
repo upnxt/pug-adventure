@@ -6,6 +6,7 @@ const HEAD = ['turtle_head', 'turtle_eyes', 'turtle_glint', 'turtle_cheeks', 'tu
 export class Turtle extends Animal {
   constructor(model) {
     super(model, HEAD, { walk: 0, sleep: 1, happy: 0, swim: 0 });
+    this.strokes = 0;
   }
 
   /** How high someone on her back would be. */
@@ -20,10 +21,11 @@ export class Turtle extends Animal {
     this.body.rotation.x = 0.035 * Math.sin(t * 0.9);
     this.body.rotation.z = 0.03 * Math.sin(t * 1.1 + 1) + 0.05 * now.swim;
     // Big slow strokes
-    const stroke = Math.sin(t * (1.2 + 2.2 * now.swim + 5 * now.happy)), reach = 0.12 + 0.4 * now.swim + 0.2 * now.happy;
+    this.strokes += dt * (1.2 + 2.2 * now.swim + 5 * now.happy);
+    const stroke = Math.sin(this.strokes), reach = 0.12 + 0.4 * now.swim + 0.2 * now.happy;
     for (const [name, side] of [['turtle_fin_FL', -1], ['turtle_fin_FR', 1]]) {
       parts[name].rotation.x = side * stroke * reach;
-      parts[name].rotation.y = side * 0.35 * Math.cos(t * (1.2 + 2.2 * now.swim)) * now.swim;
+      parts[name].rotation.y = side * 0.35 * Math.cos(this.strokes) * now.swim;
     }
     for (const [name, side] of [['turtle_fin_BL', -1], ['turtle_fin_BR', 1]]) parts[name].rotation.y = side * 0.2 * stroke * (0.4 + now.swim);
     this.head.rotation.z = -0.3 * now.sleep + 0.06 * Math.sin(t * 1.1) + 0.12 * now.swim + 0.18 * now.happy;

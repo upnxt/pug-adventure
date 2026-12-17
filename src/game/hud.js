@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SMELLS } from './story.js';
 
 const $ = (id) => document.getElementById(id);
-const PLACES = ['yard', 'street', 'park', 'shops', 'farm', 'ocean'];
+const PLACES = ['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'];
 
 /** A speech or thought bubble of pictures that follows something in the world. */
 class Bubble {
@@ -10,7 +10,7 @@ class Bubble {
     Object.assign(this, { el: $(id), above, left: 0 });
   }
 
-  /** items: picture names, { pic, missing: true } for a shadow of it, 'arrow', 'heart' or 'no' */
+  /** items: picture names, { pic, missing: true } for a shadow of it, 'arrow', 'heart', 'mad' (the pug can't stand it) or 'no' (someone else says no) */
   show(items, pictures, seconds) {
     this.el.replaceChildren(...items.map((item) => {
       if (['arrow', 'heart', 'no'].includes(item)) {
@@ -22,6 +22,7 @@ class Bubble {
       img.src = pictures[item.pic ?? item];
       img.alt = '';
       if (item.missing) img.className = 'missing';
+      if (item === 'mad') img.className = 'mad';
       return img;
     }));
     this.left = seconds;
@@ -57,7 +58,7 @@ export class Hud {
 
     $('sniff-nose').src = pictures.pug;
     $('ending-pug').src = pictures.pug;
-    $('ending-swirl').src = pictures.swirl;
+    $('ending-cake').src = pictures.partycake;
     $('sniff').addEventListener('click', onSniff);
     $('again').addEventListener('click', () => $('ending').close());
     $('ending').addEventListener('close', onAgain);
@@ -104,21 +105,35 @@ export class Hud {
     $('book-button').style.setProperty('--full', `${(story.found.size / ids.length) * 360}deg`);
     $('book-button').setAttribute('aria-label', `Nose Book, ${story.found.size} of ${ids.length} smells`);
     // Where the pug is now comes first
-    const pages = [story.place, ...PLACES.filter((p) => p !== story.place)];
-    $('book').replaceChildren(...pages.map((place) => {
-      const page = document.createElement('ul');
-      for (const id of ids.filter((i) => SMELLS[i].place === place)) {
-        const { pic, name, color } = SMELLS[id];
-        const li = document.createElement('li'), img = new Image(), got = story.found.has(id);
+    const book = this.#pages();
+    if (this.opensAt !== story.place) $('book').prepend(...[story.place, ...PLACES.filter((p) => p !== story.place)].map((p) => book.get(p).page));
+    this.opensAt = story.place;
+    for (const { stickers } of book.values()) {
+      for (const [id, li] of stickers) {
+        const got = story.found.has(id);
+        if (li.classList.contains('got') === got) continue;
+        li.classList.toggle('got', got);
+        li.firstChild.alt = got ? SMELLS[id].name : 'Not smelled yet';
+      }
+    }
+  }
+
+  /** The pages are only made once: it's a lot of pictures. */
+  #pages() {
+    this.book ??= new Map(PLACES.map((place) => {
+      const page = document.createElement('ul'), stickers = new Map();
+      for (const [id, { pic, color }] of Object.entries(SMELLS).filter(([, s]) => s.place === place)) {
+        const li = document.createElement('li'), img = new Image();
         img.src = this.pictures[pic];
-        img.alt = got ? name : 'Not smelled yet';
-        li.className = got ? 'got' : '';
+        img.alt = 'Not smelled yet';
         li.style.setProperty('--smell', color);
         li.append(img);
         page.append(li);
+        stickers.set(id, li);
       }
-      return page;
+      return [place, { page, stickers }];
     }));
+    return this.book;
   }
 
   think(items, seconds = 3.6, { quietly = false } = {}) {

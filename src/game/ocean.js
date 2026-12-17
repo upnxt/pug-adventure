@@ -331,7 +331,7 @@ export class Ocean extends Place {
     const from = await this.fishing.cast();
     if (!from) {
       sound.play('snort');
-      hud.think(['fish', 'no'], 2.5);
+      hud.think(['fish', 'mad'], 2.5);
     } else {
       // A boot first, it's always a boot first. Then what the turtle's after
       const { did } = story;
@@ -452,7 +452,7 @@ export class Ocean extends Place {
 
   /** All aboard, and off into the sunset after that smell. */
   async #sailAway() {
-    const { pug, hud, sound, fx, setScripted, finish } = this.game, { turtle } = this;
+    const { pug, hud, sound, fx, setScripted, enter } = this.game, { turtle } = this;
     setScripted(true);
     hud.hush();
     turtle.want.sleep = 0;
@@ -493,7 +493,7 @@ export class Ocean extends Place {
       return turtle.position.z < -9 || gone > 20;
     });
     pug.surfing = pug.wind = 0;
-    finish();
+    await enter('forest', 'ocean');
   }
 
   // --- Moving bits ---------------------------------------------------------------------------------

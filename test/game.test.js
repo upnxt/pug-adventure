@@ -176,6 +176,38 @@ test('the ocean goes turtle, rod, turtle, turtle', () => {
   assert.deepEqual(leads, ['turtle', 'rod', 'turtle', 'turtle']);
 });
 
+test('the forest goes hedgehog, fireflies, hedgehog, den, path', () => {
+  const story = new Story();
+  story.place = 'forest';
+  assert.deepEqual(story.trails, ['hedgehog']);
+  story.did.add('metHoglet');
+  assert.deepEqual(story.trails, ['log', 'berries', 'toadstool']);
+  assert.equal(story.thought.filter((t) => t.pic === 'firefly').length, 3);
+  story.did.add('glow-berries');
+  assert.deepEqual(story.trails, ['log', 'toadstool']);
+  story.did.add('glow-log');
+  story.did.add('glow-toadstool');
+  assert.deepEqual(story.trails, ['hedgehog']);
+  assert.deepEqual(story.thought, ['firefly', 'arrow', 'hedgehog']);
+  story.did.add('hogletFollows');
+  assert.deepEqual(story.trails, ['den']);
+  story.did.add('hogletHome');
+  assert.deepEqual(story.trails, ['path']);
+});
+
+test('home goes lanterns, cake, and then it is just a party', () => {
+  const story = new Story();
+  story.place = 'home';
+  assert.deepEqual(story.trails, ['lamp-hall', 'lamp-lounge', 'lamp-kitchen']);
+  story.did.add('lit-lounge');
+  assert.deepEqual(story.trails, ['lamp-hall', 'lamp-kitchen']);
+  assert.equal(story.thought.filter((t) => t.pic === 'lantern').length, 2);
+  for (const step of ['lit-hall', 'lit-kitchen', 'surprised']) story.did.add(step);
+  assert.deepEqual(story.trails, ['cake']);
+  story.did.add('cakeEaten');
+  assert.deepEqual(story.trails, []);
+});
+
 test('the sea gets deeper and deeper, and a pug never sinks', async () => {
   const { FLOAT, WATER, depthAt, sandAt } = await import('../src/game/sea.js');
   for (let z = -6; z <= 4.5; z += 0.5) {

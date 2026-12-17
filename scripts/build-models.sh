@@ -24,3 +24,5 @@ npx sculta eval --strict --scene --out public/models/park.glb models/park.sculta
 npx sculta eval --strict --scene --out public/models/shops.glb models/shops.sculta
 npx sculta eval --strict --scene --out public/models/farm.glb models/farm.sculta
 npx sculta eval --strict --scene --out public/models/ocean.glb models/ocean.sculta
+npx sculta eval --strict --scene --out public/models/forest.glb models/forest.sculta
+npx sculta eval --strict --scene --out public/models/home.glb models/home.sculta

@@ -13,6 +13,7 @@ const TO_FRONT = -Math.PI / 2; // turns a model's front from +X to +Z
 const PEN = { x: -8.3, z: 2.4, hx: 2.1, hz: 1.5, door: -6.0 };
 const TRACK = { x: 2.2, z: 0.7, rx: 4.4, rz: 2.4 };
 const COOP = { x: -0.7, z: -4.8 };
+const PEEK = { y: 0.3, z: -0.32 }; // where the pug fits in the hen house door
 const GATE = { hinge: 7.4, x: 8.5 };
 const COW = { x: 8.5, z: -5.0 };
 const ASIDE = { x: 10.5, z: -3.0 }; // where the cow goes when she's happy
@@ -49,6 +50,7 @@ export class Farm extends Place {
 
   jobs = [];
   aloft = false;
+  inside = false; // the hen house
   trail = [];
 
   constructor(kit, game) {
@@ -174,6 +176,7 @@ export class Farm extends Place {
   /** Lambs trail along behind the pug, one behind the other. */
   #lead(dt) {
     const { pug } = this.game;
+    if (this.inside) return;
     const last = this.trail.at(-1);
     if (!last || Math.hypot(last.x - pug.position.x, last.z - pug.position.z) > 0.08) this.trail.push({ x: pug.position.x, z: pug.position.z });
     if (this.trail.length > 90) this.trail.shift();
@@ -320,15 +323,7 @@ export class Farm extends Place {
       });
     },
 
-    hen: async () => {
-      const { pug, story, found, hud } = this.game;
-      await pug.perform('bark');
-      this.hens.scatter(pug.position);
-      if (!story.did.has('lamb-hen')) {
-        await this.#findLamb('hen', { x: COOP.x, y: 0.5, z: COOP.z + 0.4 }, { x: COOP.x + 1.0, z: COOP.z + 2.0 });
-        setTimeout(() => found('hen'), 2400);
-      } else if (!found('hen')) hud.think(['hen', 'heart'], 2);
-    },
+    hen: () => this.#intoTheHenHouse(),
 
     egg: async () => {
       const { pug, hud, found } = this.game;
@@ -421,6 +416,69 @@ export class Farm extends Place {
     this.ewe.onSound('baa');
     const left = HIDING.filter((s) => !story.did.has(`home-${s}`)).map(() => ({ pic: 'lamb', missing: true }));
     hud.speak([...left, 'heart'], () => this.#top(this.ewe, 0.5, 1.5), 5);
+  }
+
+  // --- The hen house ---------------------------------------------------------------------------------
+
+  /** In through the little door, feathers everywhere, and out pops a face. */
+  async #intoTheHenHouse() {
+    const { pug, story, hud, sound, fx, found, setScripted } = this.game, { object: coop } = this.things.hen;
+    setScripted(true);
+    hud.hush();
+    this.aloft = this.inside = true;
+    for (const lamb of this.#followers) lamb.want.walk = 0; // wait here
+    const from = pug.position.clone(), home = coop.rotation.y;
+    const hop = (to, high, seconds) => {
+      const start = pug.position.clone();
+      return this.#job(seconds, (u) => {
+        pug.position.lerpVectors(start, to, u);
+        pug.position.y += 4 * high * u * (1 - u);
+      });
+    };
+    const feathers = (n) => fx.fluff.emit(n, new THREE.Vector3(COOP.x, 0.95, COOP.z + 0.15), new THREE.Vector3(0, 0.9, 1.9), { wild: 2.2, life: 1.5 });
+    this.hens.scatter(pug.position);
+    sound.play('boing');
+    await hop(new THREE.Vector3(COOP.x, 0.5, COOP.z + 0.75), 0.6, 0.5);
+    pug.rotation.y = Math.PI / 2; // straight in
+    sound.play('step');
+    await hop(new THREE.Vector3(COOP.x, 0.4, COOP.z - 1.1), 0, 0.35);
+
+    // Who's in there?!
+    let next = 0;
+    sound.play('flutter');
+    await this.#job(1.5, (u) => {
+      coop.rotation.y = home + 0.035 * Math.sin(u * 75) * (1 - u);
+      if (u < next) return;
+      next += 0.22;
+      sound.play(next > 0.6 ? 'thud' : 'rustle', { volume: 0.6, pitch: 1.2 });
+      feathers(9);
+    });
+    coop.rotation.y = home;
+    if (!story.did.has('lamb-hen')) await this.#findLamb('hen', { x: COOP.x, y: 0.5, z: COOP.z + 0.4 }, { x: COOP.x + 1.5, z: COOP.z + 1.9 });
+
+    // Only me
+    pug.rotation.y = TO_FRONT;
+    pug.peeking = true;
+    const back = new THREE.Vector3(COOP.x, PEEK.y, COOP.z - 1.1), out = back.clone().setZ(COOP.z + PEEK.z);
+    await this.#job(0.3, (u) => pug.position.lerpVectors(back, out, smoothstep(u, 0, 1)));
+    sound.play('yip');
+    feathers(6);
+    pug.excite(0.4);
+    await this.#job(2.6, (u) => { pug.peekLook = 0.35 + 0.75 * Math.sin(u * Math.PI * 3); });
+    await this.#job(0.2, (u) => pug.position.lerpVectors(out, back, u));
+    pug.peeking = false;
+    pug.peekLook = 0;
+
+    pug.position.set(COOP.x, 0.5, COOP.z - 0.4);
+    sound.play('boing');
+    await hop(from, 0.5, 0.55);
+    sound.play('thud', { volume: 0.5, pitch: 1.4 });
+    this.aloft = this.inside = false;
+    await pug.perform('shake', {
+      onProgress: (t) => { if (t < 0.6 && Math.random() < 0.5) fx.fluff.emit(1, pug.localToWorld(new THREE.Vector3(0, 0.7, 0)), new THREE.Vector3(0, 1.2, 0), { wild: 3, life: 1.3 }); },
+    });
+    setScripted(false);
+    if (!found('hen')) hud.think(['hen', 'heart'], 2);
   }
 
   // --- The tractor --------------------------------------------------------------------------------
@@ -528,7 +586,7 @@ export class Farm extends Place {
 
   arrived() {
     const { story } = this.game;
-    this.aloft = false;
+    this.aloft = this.inside = false;
     this.trail = [];
     if (this.met) return;
     // First time here: off the truck, into the pen, and wait... where are the lambs?

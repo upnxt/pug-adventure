@@ -24,8 +24,15 @@ export function emptyPose() {
   };
 }
 
-/** Always running. Breathing, looking about, the odd head tilt. */
-export function idle(p, t, w, excitement) {
+/** How fast the tail goes, in radians a second. Happier is faster, but never a blur. */
+export const wagSpeed = (excitement) => 4.5 + excitement * 5.5;
+
+/**
+ * Always running. Breathing, looking about, the odd head tilt. `wagged` is how far
+ * through its wags the tail is: add wagSpeed() * dt to it every frame. (Multiplying
+ * the time by a speed that changes makes the tail go faster the longer you play.)
+ */
+export function idle(p, t, w, excitement, wagged) {
   const breath = sin(t * 2.6);
   p.breath += breath * (0.6 + 0.4 * w);
   p.bodyY += breath * 0.004 * w;
@@ -38,7 +45,7 @@ export function idle(p, t, w, excitement) {
   p.headRoll += smooth(0.72, 0.95, sin(t * 0.37 + 2)) * 0.38 * w;
 
   const wagging = 0.16 + excitement * 0.75;
-  const wag = sin(t * (7 + excitement * 13));
+  const wag = sin(wagged);
   p.tailWag += wag * wagging;
   p.bodyYaw += wag * excitement * 0.10 * w;
   p.spineYaw -= wag * excitement * 0.12 * w;
@@ -118,7 +125,7 @@ function sniff(p, t) {
   p.headYaw += 0.12 * sin(t * 2.6 + 0.5) * w;
   p.nose += puff * w;
   p.earsOut += 0.15 * w;
-  p.tailWag += 0.25 * sin(t * 11) * w;
+  p.tailWag += 0.25 * sin(t * 9) * w;
 }
 
 const SNEEZE_SECONDS = 1.45;
@@ -182,7 +189,7 @@ function dig(p, t) {
   p.headPitch -= 0.06 * w;
   p.headRoll += 0.08 * sin(a) * w;
   p.earsOut += 0.2 * w;
-  p.tailWag += 0.8 * sin(t * 22) * w;
+  p.tailWag += 0.8 * sin(t * 11) * w;
 }
 
 const EAT_SECONDS = 2.4;
@@ -198,7 +205,7 @@ function eat(p, t) {
   p.jaw += 0.5 * chew * w;
   p.earsOut += 0.12 * chew * w;
   p.squint += 0.45 * w;
-  p.tailWag += 0.8 * sin(t * 20) * w;
+  p.tailWag += 0.8 * sin(t * 11) * w;
 }
 
 const SHAKE_SECONDS = 1.2;
@@ -313,7 +320,7 @@ function reachDown(p, t) {
   p.neckPitch -= 0.86 * w;
   p.headPitch += 0.06 * w;
   p.jaw += 0.6 * hump(0.15, 0.35, 0.45, 0.6, t);
-  p.tailWag += 0.6 * sin(t * 20) * w;
+  p.tailWag += 0.6 * sin(t * 10) * w;
 }
 
 const PADDLE_SECONDS = 1.9;
@@ -330,7 +337,7 @@ function paddle(p, t) {
   p.feet.FR[1] += (0.12 + 0.08 * sin(a)) * w;
   p.bodyRoll += 0.05 * sin(a) * w;
   p.earsBack += 0.5 * w;
-  p.tailWag += 0.5 * sin(t * 14) * w;
+  p.tailWag += 0.5 * sin(t * 9) * w;
 }
 
 const DIVE_SECONDS = 2.8;
@@ -353,7 +360,7 @@ function dive(p, t) {
   p.feet.BR[1] += (0.20 - 0.10 * kick) * w;
   p.feet.BL[0] -= (0.08 + 0.10 * kick) * w;
   p.feet.BR[0] -= (0.08 - 0.10 * kick) * w;
-  p.tailWag += 0.9 * sin(t * 24) * w;
+  p.tailWag += 0.9 * sin(t * 12) * w;
 }
 
 const SLIDE_SECONDS = 1.5;
@@ -426,7 +433,7 @@ export function sleep(p, t, w, flop) {
     p.feet[leg][0] += (x + 0.02 * sin(t * 0.9 + phase)) * back + 0.07 * sin(t * 17 + phase) * dream;
     p.feet[leg][1] += y * back + 0.04 * cos(t * 17 + phase) * dream;
   }
-  p.tailWag += 0.5 * sin(t * 13) * dream;
+  p.tailWag += 0.5 * sin(t * 8) * dream;
 }
 
 const WALLOW_SECONDS = 3.2;
@@ -444,7 +451,7 @@ function wallow(p, t) {
     p.feet[leg][0] += 0.09 * sin(t * 13 + phase) * w;
     p.feet[leg][1] += 0.05 * cos(t * 13 + phase) * w;
   }
-  p.tailWag += 0.8 * sin(t * 21) * w;
+  p.tailWag += 0.8 * sin(t * 11) * w;
 }
 
 /** Trotting about with something in its mouth, very proud. */
@@ -502,7 +509,7 @@ export function surfStanding(p, t, w, wind, look) {
   p.earsOut += (0.35 + 0.25 * sin(t * 31)) * wind * w;
   p.jaw += 0.45 * wind * w;
   p.tongue += 1.0 * wind * w;
-  p.tailWag += 0.5 * sin(t * 12) * w;
+  p.tailWag += 0.5 * sin(t * 8) * w;
 }
 
 /** Riding low on something that moves, ears in the wind. `wind` is 0 to 1. */

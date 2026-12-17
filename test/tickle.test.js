@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tickle } from '../src/pug/tickle.js';
-import { footPath, gaitFor } from '../src/pug/motions.js';
+import { ACTIONS, emptyPose, footPath, gaitFor, idle, wagSpeed } from '../src/pug/motions.js';
 
 const run = (t, seconds, busy) => {
   let sneezes = 0;
@@ -79,5 +79,36 @@ test('planted feet move back exactly as fast as the pug moves forward', () => {
     const dt = 0.001;
     const [a] = footPath(0.1, stride, 0.1, duty), [b] = footPath(0.1 + cadence * dt, stride, 0.1, duty);
     assert.ok(Math.abs((a - b) / dt - speed) < 1e-6);
+  }
+});
+
+test('the tail never wags at light speed, however long the game has been going', () => {
+  const dt = 1 / 60;
+  for (const start of [0, 3600]) {
+    let wagged = 0, before = null, most = 0;
+    const t = new Tickle(() => 0.5);
+    t.excite(1);
+    for (let i = 0; i < 60 * 12; i++) {
+      t.update(dt, true);
+      wagged += wagSpeed(t.excitement) * dt;
+      const p = emptyPose();
+      idle(p, start + i * dt, 1, t.excitement, wagged);
+      if (before !== null) most = Math.max(most, Math.abs(p.tailWag - before) / dt);
+      before = p.tailWag;
+    }
+    assert.ok(most < 10, `${most} radians a second`);
+  }
+  for (const [name, { seconds, pose }] of Object.entries(ACTIONS)) {
+    if (name === 'shake') continue; // all of it shakes
+    let turns = 0, last = 0, lastStep = 0;
+    for (let at = 0; at < seconds; at += dt) {
+      const p = emptyPose();
+      pose(p, at);
+      const step = Math.sign(Math.round((p.tailWag - last) * 1e6));
+      if (step && step !== lastStep) turns++;
+      if (step) lastStep = step;
+      last = p.tailWag;
+    }
+    assert.ok(turns / 2 / seconds < 5, `${name}: ${turns / 2 / seconds} wags a second`);
   }
 });

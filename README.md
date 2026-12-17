@@ -2,7 +2,7 @@
 
 **[Play it](https://upnxt.github.io/pug-adventure/)**
 
-A cozy isometric exploration game starring a pug who follows their nose. So far: the back yard, the street, the park, the shops, the farm and the ocean. Still to come: a forest at dusk, and home at night, where the amazing smell turns out to be the pug's own birthday cake.
+A cozy isometric exploration game starring a pug who follows their nose: through the back yard, the street, the park, the shops, the farm, the ocean, a forest at dusk, and home at night, where the amazing smell turns out to be the pug's own birthday cake.
 
 It's made for children who can't read yet, so nothing on screen is written in words. The pug and the cat think and talk in pictures, which are snapshots of the game's own models. Keep it that way when adding things. Names in `story.js` are only for screen readers.
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-The game is at `/`. The pug on a turntable, with a button for every animation, is at `/viewer.html`. Every sound is at `/sounds.html`.
+The game is at `/`. It doesn't reload by itself when a file is saved, so nobody's game gets interrupted: refresh to see changes. The pug on a turntable, with a button for every animation, is at `/viewer.html`. Every sound is at `/sounds.html`.
 
 Every push to `main` is tested, built and published by `.github/workflows/publish.yml`.
 
@@ -20,12 +20,12 @@ There's a first-person view with no button for it: in development, run `__game.s
 | Where | What |
 |---|---|
 | `models/*.sculta` | The pug's shape: body, head, and tail, collar and tag |
-| `models/yard.sculta`, `street.sculta`, `park.sculta`, `shops.sculta`, `farm.sculta`, `ocean.sculta` | Everything in each place |
+| `models/yard.sculta`, `street.sculta`, `park.sculta`, `shops.sculta`, `farm.sculta`, `ocean.sculta`, `forest.sculta`, `home.sculta` | Everything in each place |
 | `models/rig.bd` | Skeleton and skin weights |
 | `src/game/story.js` | The smells and how finding them moves things along |
 | `src/game/place.js` | What every place can do: layout, things to tap, where the pug fits |
-| `src/game/yard.js`, `street.js`, `park.js`, `shops.js`, `farm.js`, `ocean.js` | Each place: where things go and what happens at them |
-| `src/game/animal.js`, `cat.js`, `bigdog.js`, `ducks.js`, `sheep.js`, `lamb.js`, `cow.js`, `hens.js` | The other animals and their moods |
+| `src/game/yard.js`, `street.js`, `park.js`, `shops.js`, `farm.js`, `ocean.js`, `forest.js`, `home.js` | Each place: where things go and what happens at them |
+| `src/game/animal.js`, `cat.js`, `bigdog.js`, `ducks.js`, `sheep.js`, `lamb.js`, `cow.js`, `hens.js`, `turtle.js`, `hedgehog.js`, `owl.js`, `skunk.js` | The other animals and their moods |
 | `src/game/pugeyes.js` | Seeing through the pug's eyes: the camera, and looking around |
 | `src/game/beyond.js` | Neighbours, hills and sky past the edges of each place, for when you're down there |
 | `src/game/people.js` | Kids, grown-ups and grandma, who chase the pug and send it back to the start of the place if they catch it |
@@ -33,6 +33,9 @@ There's a first-person view with no button for it: in development, run `__game.s
 | `src/game/hydrant.js` | The fire hydrant, which bursts when it's sniffed |
 | `src/game/sea.js` | The beach and the water: how deep it is, waves, foam and ripples |
 | `src/game/fishing.js` | The rod on the dock, and tapping at the right moment |
+| `src/game/fireflies.js` | Swarms of fireflies: shy at home, then round the pug once they're freed |
+| `src/game/party.js` | Everyone who comes to the surprise party: where they hide, where they end up, and their hats |
+| `src/game/pace.js` | Draws a little less sharply on huge screens, and on computers that can't keep up |
 | `src/game/puppy.js` | The baby pugs, one in the yard's yellow boots and one in the street's mailbox, who follow and copy the big one |
 | `src/game/skating.js` | How a skateboard rolls, for the pug and for the baby on its mini one |
 | `src/game/squirrel.js` | Peeks from the yard's tree, gets chased, rides on the pug around the yard for up to five minutes |

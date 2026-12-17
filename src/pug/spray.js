@@ -36,12 +36,17 @@ export class Particles extends THREE.InstancedMesh {
       b.size = this.size * (0.5 + Math.random());
     }
     this.instanceColor.needsUpdate = true;
+    this.resting = false;
+    this.visible = true;
   }
 
   update(dt) {
+    if (this.resting) return;
+    let flying = false;
     const slow = Math.exp(-this.drag * dt);
     this.bits.forEach((b, i) => {
       b.age += dt;
+      flying ||= b.age < b.life;
       b.v.multiplyScalar(slow);
       b.v.y -= this.gravity * dt;
       b.at.addScaledVector(b.v, dt);
@@ -51,6 +56,8 @@ export class Particles extends THREE.InstancedMesh {
       this.setMatrixAt(i, matrix.compose(b.at, still, scale));
     });
     this.instanceMatrix.needsUpdate = true;
+    this.resting = !flying;
+    this.visible = flying;
   }
 }
 

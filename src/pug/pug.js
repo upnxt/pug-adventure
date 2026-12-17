@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { coat, paint, soil } from './coat.js';
 import { Tickle } from './tickle.js';
 import {
-  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, emptyPose, idle, sleep, surf, surfStanding, swim, trot, zoom, gaitFor, clamp01, smooth,
+  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, emptyPose, idle, sleep, surf, surfStanding, swim, trot, wagSpeed, zoom, gaitFor, clamp01, smooth,
 } from './motions.js';
 
 const HEAD_AT = new THREE.Vector3(0.375, 0.79, 0); // top of the neck, where head.glb's origin goes
@@ -39,6 +39,7 @@ export class Pug extends THREE.Group {
     this.tickle = new Tickle();
     this.time = 0;
     this.phase = 0;
+    this.wagged = 0;
     this.speed = 0;
     this.wantSpeed = 0;
     this.action = null; // what it's doing now: { name, t, strength, onProgress, done }
@@ -285,7 +286,8 @@ export class Pug extends THREE.Group {
     const pose = emptyPose();
     const wet = this.swimming, moving = smooth(0, 0.35, this.speed) * (1 - wet);
     const calm = (this.action ? 0.15 : 1) * (1 - this.drowse);
-    idle(pose, this.time, (1 - moving) * calm, this.tickle.excitement);
+    this.wagged += wagSpeed(this.tickle.excitement) * dt;
+    idle(pose, this.time, (1 - moving) * calm, this.tickle.excitement, this.wagged);
     if (moving > 0) trot(pose, this.phase, this.speed, moving);
     if (wet > 0) swim(pose, this.time, wet * (this.action ? 0.6 : 1), this.speed);
     if (this.zoomies && moving > 0) zoom(pose, this.time, moving);

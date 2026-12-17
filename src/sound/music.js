@@ -120,7 +120,7 @@ export function playBar(s, tune, count, t, sleepy = false) {
     if (step === null || (round % 2 === 1 && i % 2 === 1) || (sleepy && i % 4)) return;
     INSTRUMENTS[tune.picks](s, t + (i * beat) / 2 + 0.02 + human(), ladder[Math.min(step, ladder.length - 1)], ((i === 0 ? 0.62 : 0.4) + roll() * 0.12) * loud, beat);
   });
-  if (round % 2 === 0 && !sleepy) {
+  if ((round % 2 === 0 || tune.always) && !sleepy) {
     for (const [at, note, lasts] of melody[bar]) {
       INSTRUMENTS[tune.sings](s, t + at * beat + 0.02 + human(), note, (0.62 + roll() * 0.14) * loud, lasts * beat);
     }

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+import { BUDGETS, ratioFor } from './game/pace.js';
+
 export const SKY = '#bfe0d8';
 
 /** Renderer, scene and light, shared by the game and the pug viewer. */
 export function createStage(canvas, reach = 5) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -32,8 +33,9 @@ export function createStage(canvas, reach = 5) {
 }
 
 /** Fit the view so at least this much is visible each way, whatever the screen shape. */
-export function fitCamera(camera, renderer, halfHeight, halfWidth) {
+export function fitCamera(camera, renderer, halfHeight, halfWidth, budget = BUDGETS[0]) {
   const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(ratioFor(budget, w, h, Math.min(devicePixelRatio, 2)));
   const half = Math.max(halfHeight, (halfWidth * h) / w);
   Object.assign(camera, { left: (-half * w) / h, right: (half * w) / h, top: half, bottom: -half });
   camera.updateProjectionMatrix();

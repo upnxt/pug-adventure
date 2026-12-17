@@ -68,6 +68,18 @@ export class Animal extends THREE.Group {
     this.want.walk = 0;
   }
 
+  /** Keep up with a point, hurrying if it's far. */
+  follow(x, z, dt) {
+    const dx = x - this.position.x, dz = z - this.position.z, left = Math.hypot(dx, dz);
+    const moving = left > 0.12;
+    this.want.walk = moving ? 1 : 0;
+    if (!moving) return;
+    const step = Math.min(left, Math.min(3.4, 0.8 + left * 2.2) * dt);
+    this.position.x += (dx / left) * step;
+    this.position.z += (dz / left) * step;
+    this.turn(dx, dz, dt);
+  }
+
   face(x, z) {
     return this.start((dt) => Math.abs(this.turn(x - this.position.x, z - this.position.z, dt)) < 0.08);
   }

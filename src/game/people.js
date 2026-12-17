@@ -20,6 +20,8 @@ export const PEOPLE = {
   mina: kid('kid_hair_pony', '#b87a52', '#231a1c', '#f08ab0', '#5a6fb5', '#fbf3e2', '#cf7360'),
   ana: grown(['grown_hair_long'], '#c98d63', '#3a2420', '#e07a5f', '#3d4f75', '#f2cc8f'),
   sam: grown(['grown_hair_short', 'grown_beard'], '#f0c19c', '#8a4b2a', '#5f9c84', '#6b5b4e', '#3b2c2a'),
+  // The pug's own person. You never see more than the boots until the very end
+  you: grown(['grown_hair_short'], '#dca67e', '#5a3a2a', '#f0b64a', '#3f6f7d', '#e8685f'),
   grandma: { model: 'gran', only: [], keep: [], paint: { who_skin: '#f2c9ab', who_top: '#f4ead2', who_shoe: '#6b4a42' } },
 };
 
@@ -28,12 +30,12 @@ export function lineUp(kit) {
   return Object.fromEntries(Object.entries(PEOPLE).map(([name, look]) => [name, new Person(kit, look)]));
 }
 
-/** Somebody. Moods: walk, run, joy (arms up), puffed, talk, and feed (scattering crumbs). */
-class Person extends Animal {
+/** Somebody. Moods: walk, run, joy (arms up), puffed, talk, feed (scattering crumbs), and carry (both hands full). */
+export class Person extends Animal {
   constructor(kit, { model, only, keep, paint }) {
     const copy = kit.getObjectByName(model).clone();
     const face = copy.children.map((o) => o.name).filter((n) => /_(eyes|cheeks|smile|mouth|hair|hair_\w+|beard|glasses)$/.test(n));
-    super(copy, [`${model}_head`, ...face], { walk: 0, run: 0, joy: 0, puffed: 0, talk: 0, feed: 0 });
+    super(copy, [`${model}_head`, ...face], { walk: 0, run: 0, joy: 0, puffed: 0, talk: 0, feed: 0, carry: 0 });
     repaint(this, paint);
     for (const name of only) this.parts[name].visible = keep.includes(name);
     const part = (n) => this.parts[`${model}_${n}`];
@@ -62,7 +64,8 @@ class Person extends Animal {
       const s = i ? -1 : 1;
       const tell = now.talk * Math.max(0, Math.sin(t * 0.9 + s)) * (0.75 + 0.3 * Math.sin(t * 5 + s));
       arm.rotation.z = -s * stride * swing * (1 - now.run) + (1.35 + 0.18 * s * swing) * now.run + 0.9 * now.puffed + tell;
-      arm.rotation.x = s * (0.1 + (2.45 + 0.2 * Math.sin(t * 16)) * now.joy + 0.05 * Math.sin(t * 2));
+      arm.rotation.z += (1.32 - arm.rotation.z) * now.carry;
+      arm.rotation.x = s * (0.1 - 0.12 * now.carry + (2.45 + 0.2 * Math.sin(t * 16)) * now.joy + 0.05 * Math.sin(t * 2));
     });
     if (cane) {
       const [left, right] = this.arms;

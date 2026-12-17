@@ -5,11 +5,14 @@ import { Sound } from '../sound/sound.js';
 import { createStage, fitCamera } from '../stage.js';
 import { Beyond } from './beyond.js';
 import { Farm } from './farm.js';
+import { Forest } from './forest.js';
+import { Home } from './home.js';
 import { Hud } from './hud.js';
 import { takePictures } from './pictures.js';
 import { Ocean } from './ocean.js';
 import { PugEyes } from './pugeyes.js';
 import { Park } from './park.js';
+import { BUDGETS, Pace } from './pace.js';
 import { loadKit } from './place.js';
 import { lineUp } from './people.js';
 import { Planes } from './planes.js';
@@ -29,6 +32,8 @@ const STUCK = 8; // seconds of nothing before the finger comes back
 const REMIND = 11; // seconds of nothing before the pug thinks about what's next
 const VIEW = new THREE.Vector3(20, 16.4, 20);
 const SWIRL = '#ff5fa2';
+const SUNSHINE = 1.7;
+const AMBIENCE = 0.45; // the same as in stage.js
 const DAYLIGHT = { sky: '#f4f8ff', ground: '#e2d3b8', strength: 1.7 };
 
 const canvas = document.querySelector('#stage');
@@ -54,17 +59,20 @@ const fx = {
   hay: new Particles(120, { color: '#efcd62', size: 0.05, gravity: 4, drag: 2 }),
   mud: new Particles(80, { color: '#6d4a36', size: 0.055, gravity: 9, drag: 0.8 }),
   smoke: new Particles(50, { color: '#8f8a8c', size: 0.1, gravity: -0.5, drag: 1.5 }),
+  confetti: new Particles(300, { color: '#ffffff', size: 0.05, gravity: 1.7, drag: 2.3 }),
+  stink: new Particles(70, { color: '#ffffff', size: 0.13, gravity: -0.25, drag: 1.5 }),
   fluff: new Particles(110, { color: '#fffaf0', size: 0.06, gravity: 1.2, drag: 2.6 }),
   honey: new Particles(40, { color: '#f9ac2c', size: 0.05, gravity: 8, drag: 1 }),
   crumbs: new Particles(90, { color: '#ffffff', size: 0.032, gravity: 8, drag: 1 }),
   hearts: new Particles(30, { color: SWIRL, size: 0.07, gravity: -0.6, drag: 2 }),
 };
 scene.add(trails, ...Object.values(fx));
-const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onAgain: () => enter('ocean', 'forest') });
+const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onAgain: () => {} });
 
 // What places can use to make things happen
 const game = { pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
-const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game) };
+const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
+for (const p of Object.values(places)) p.bake();
 let place = null;
 
 const squirrel = new Squirrel(kit.getObjectByName('squirrel').clone(), { pug, sound, fx, onTap: () => chase() });
@@ -102,8 +110,13 @@ function setScripted(on) {
   hud.setSniffable(!on);
 }
 
+let daylight = DAYLIGHT.strength; // before any gloom
+
 function arrive(name, from) {
-  if (place) scene.remove(place);
+  if (place) {
+    place.left?.();
+    scene.remove(place);
+  }
   squirrel.home();
   pug.takeOff();
   pug.swimming = 0;
@@ -120,7 +133,7 @@ function arrive(name, from) {
   const { sky, ground, strength } = place.ambient ?? DAYLIGHT;
   ambient.color.set(sky);
   ambient.groundColor.set(ground);
-  ambient.intensity = strength;
+  daylight = strength;
   const start = place.starts[from];
   pug.position.set(start.x, place.heightAt(start.x, start.z), start.z);
   pug.rotation.y = start.turn;
@@ -142,10 +155,17 @@ async function enter(name, from) {
   errand = false;
   await hud.fade(true);
   arrive(name, from);
+  await drawn(); // the first look at somewhere new takes a moment, so keep it covered
   await hud.fade(false);
   setScripted(false);
   quiet = REMIND - 1.5;
 }
+
+/** Once a couple of frames have been drawn, or soon anyway if nobody's looking. */
+const drawn = () => new Promise((done) => {
+  setTimeout(done, 400);
+  requestAnimationFrame(() => requestAnimationFrame(done));
+});
 
 /** After the squirrel! Good for a few seconds, then it needs another tap. */
 function chase() {
@@ -222,7 +242,7 @@ async function hatePlane() {
   setScripted(true);
   order++;
   walker.stop();
-  hud.think(['plane', 'no'], 3.4);
+  hud.think(['plane', 'mad'], 3.4);
   await pug.perform('barkAtPlane');
   sound.play('snort'); // and don't come back
   setScripted(false);
@@ -520,8 +540,9 @@ const eyeGoal = () => {
   );
 };
 const eye = new THREE.Vector3();
+const pace = new Pace();
 const resize = () => {
-  fitCamera(camera, renderer, 3.5, 2.5);
+  fitCamera(camera, renderer, 3.5, 2.5, BUDGETS[pace.level]);
   eyes.fit();
 };
 addEventListener('resize', resize);
@@ -650,6 +671,10 @@ function frame(dt) {
     eyes.camera.updateMatrixWorld();
     hud.setEyes(true, Math.round(pug.drowse * 20) / 20);
   }
+  const light = 1 - (place.gloom ?? 0);
+  ambient.intensity = daylight * light;
+  sun.intensity = SUNSHINE * light;
+  scene.environmentIntensity = AMBIENCE * light;
   sun.target.position.copy(eye);
   sun.position.set(...place.sun.from).add(eye);
   teach();
@@ -660,7 +685,9 @@ function frame(dt) {
 const timer = new THREE.Timer();
 renderer.setAnimationLoop((now) => {
   timer.update(now);
-  frame(Math.min(timer.getDelta(), 0.05));
+  const took = timer.getDelta();
+  if (pace.frame(took)) resize();
+  frame(Math.min(took, 0.05));
 });
 
 if (import.meta.env.DEV) {

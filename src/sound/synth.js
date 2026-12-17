@@ -227,6 +227,11 @@ const MADE = {
   },
   // A paw pulling through water
   paddle: (s, t, v) => noise(s, t, { length: 0.2, freq: [[0, 500 * v], [0.12, 1100 * v], [0.2, 600 * v]], q: 0.8, gain: 0.07, attack: 0.05 }),
+  // Fireflies waking up, one after another
+  twinkle: (s, t, v) => {
+    [C.E6, C.G6, C.C6 * 2, C.D6 * 2, C.G6 * 2].forEach((f, i) => ding(s, t + i * 0.09 + 0.02 * Math.sin(i * 5), f * v, 0.055 - i * 0.005, 0.8));
+    return 1.3;
+  },
   // The bell on a buoy
   bell: (s, t, v) => {
     tone(s, t, { length: 1.5, freq: [[0, 1290 * v]], gain: 0.035, attack: 0.002, hold: 0.02 });
@@ -317,6 +322,14 @@ export const LOOPS = {
     lfo.start();
     src.connect(low).connect(swell).connect(g);
     return started(s, src, g, (x, now) => low.frequency.setTargetAtTime(420 + 500 * x, now, 0.3), 0.16);
+  },
+  // Wind in a lot of leaves
+  breeze(s) {
+    const { ctx } = s, src = ctx.createBufferSource(), band = filter(s, 0, 'bandpass', 700, 0.35), g = ctx.createGain();
+    src.buffer = noiseBuffer(ctx);
+    src.loop = true;
+    src.connect(band).connect(g);
+    return started(s, src, g, (x, now) => band.frequency.setTargetAtTime(450 + 750 * x, now, 0.6), 0.075);
   },
   // A burst pipe: a low rush with a hiss on top
   gush(s) {

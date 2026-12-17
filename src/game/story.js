@@ -57,6 +57,24 @@ export const SMELLS = {
   beachball: { place: 'ocean', pic: 'beachball', name: 'A beach ball', color: '#59a3d9' },
   buoy: { place: 'ocean', pic: 'buoy', name: 'A buoy with a bell', color: '#eb6152' },
   gull: { place: 'ocean', pic: 'gull', name: 'Seagulls', color: '#9fb3c4' },
+
+  hedgehog: { place: 'forest', pic: 'hedgehog', name: 'A lost little hedgehog', color: '#d9a67c' },
+  firefly: { place: 'forest', pic: 'firefly', name: 'Fireflies', color: '#ffd84a' },
+  log: { place: 'forest', pic: 'log', name: 'A hollow log', color: '#b98a63' },
+  toadstool: { place: 'forest', pic: 'toadstool', name: 'A bouncy toadstool', color: '#ec6a64' },
+  berries: { place: 'forest', pic: 'bramble', name: 'Blackberries', color: '#b06cc0' },
+  owl: { place: 'forest', pic: 'owl', name: 'A wise owl', color: '#c19a78' },
+  skunk: { place: 'forest', pic: 'skunk', name: 'A skunk', color: '#a6cf58' },
+  basket: { place: 'forest', pic: 'strawberries', name: 'A basket of strawberries, and your person was here', color: '#f0626f' },
+
+  lantern: { place: 'home', pic: 'lantern', name: 'A lantern full of fireflies', color: '#ffc474' },
+  curtains: { place: 'home', pic: 'curtains', name: 'The curtains, which smell of dog', color: '#e88a86' },
+  sofa: { place: 'home', pic: 'sofa', name: 'The sofa', color: '#8fc3c7' },
+  photo: { place: 'home', pic: 'photo', name: 'A photo of you two', color: '#f2c766' },
+  nap: { place: 'home', pic: 'petbed', name: 'The best bed in the world', color: '#a99bd0' },
+  toys: { place: 'home', pic: 'toybox', name: 'The toy box', color: '#f3a77a' },
+  present: { place: 'home', pic: 'present', name: 'A present', color: '#7fb8e0' },
+  cake: { place: 'home', pic: 'partycake', name: 'Your own birthday cake. That was the amazing smell!', color: '#fca8bd' },
 };
 
 const missing = (pic) => ({ pic, missing: true });
@@ -70,6 +88,8 @@ export class Story {
   // The park: metBig, metDucks, hasBread, ballAshore, hasBall, bigFriend
   // The shops: metSheep, triedWool, honeyDown, sticky, woolly
   // The ocean: metTurtle, hasCatch, turtleFed
+  // Home: lit-hall, lit-lounge and lit-kitchen, surprised, blown, cakeEaten
+  // The forest: metHoglet, glow-log, glow-berries and glow-toadstool, hogletFollows, hogletHome
   // The farm: lamb-hay, lamb-mud and lamb-hen when found, home-... when in, lambsHome
   did = new Set();
 
@@ -84,6 +104,16 @@ export class Story {
   /** Where there's still a lamb to be found. */
   get #lost() {
     return ['hay', 'mud', 'hen'].filter((spot) => !this.did.has(`lamb-${spot}`));
+  }
+
+  /** Where there are still fireflies to wake. */
+  get #unlit() {
+    return ['log', 'berries', 'toadstool'].filter((spot) => !this.did.has(`glow-${spot}`));
+  }
+
+  /** Lanterns with nothing in them. */
+  get #unfilled() {
+    return ['hall', 'lounge', 'kitchen'].filter((lamp) => !this.did.has(`lit-${lamp}`)).map((lamp) => `lamp-${lamp}`);
   }
 
   get canEscape() {
@@ -105,6 +135,15 @@ export class Story {
       if (did.has('metDucks')) return ['bread'];
       if (found.has('ball')) return ['ducks'];
       return did.has('metBig') ? ['ball'] : ['bigdog'];
+    }
+    if (this.place === 'home') {
+      if (did.has('cakeEaten')) return [];
+      return did.has('surprised') ? ['cake'] : this.#unfilled;
+    }
+    if (this.place === 'forest') {
+      if (did.has('hogletHome')) return ['path'];
+      if (did.has('hogletFollows')) return ['den'];
+      return did.has('metHoglet') && this.#unlit.length ? this.#unlit : ['hedgehog'];
     }
     if (this.place === 'ocean') {
       if (did.has('turtleFed') || did.has('hasCatch')) return ['turtle'];
@@ -142,6 +181,17 @@ export class Story {
       if (did.has('metDucks')) return [missing('bread'), 'arrow', 'mallard'];
       if (found.has('ball')) return ['mallard', 'arrow', 'ball'];
       return did.has('metBig') ? [missing('ball')] : ['swirl'];
+    }
+    if (this.place === 'home') {
+      if (did.has('cakeEaten')) return ['pug', 'heart', 'you'];
+      if (did.has('surprised')) return ['partycake', 'heart'];
+      return ['firefly', 'arrow', ...this.#unfilled.map(() => missing('lantern'))];
+    }
+    if (this.place === 'forest') {
+      if (did.has('hogletHome')) return ['swirl'];
+      if (did.has('hogletFollows')) return ['hedgehog', 'arrow', 'hogmum'];
+      if (!did.has('metHoglet')) return ['swirl'];
+      return [...this.#unlit.map(() => missing('firefly')), ...(this.#unlit.length ? [] : ['firefly']), 'arrow', 'hedgehog'];
     }
     if (this.place === 'ocean') {
       if (did.has('turtleFed')) return ['turtle', 'arrow', 'swirl'];

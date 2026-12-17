@@ -35,6 +35,9 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
 .arrow { width: 30px; height: 26px; background: var(--red); clip-path: polygon(0 34%, 52% 34%, 52% 0, 100% 50%, 52% 100%, 52% 66%, 0 66%); animation: nudge .7s ease-in-out infinite alternate; }
 .heart { width: 34px; height: 31px; background: #ff5fa2; clip-path: path("M17 31C6 23 0 17 0 9.500 0 4 4 0 9 0c3.500 0 6.500 2 8 5 1.500-3 4.500-5 8-5 5 0 9 4 9 9.500C34 17 28 23 17 31z"); animation: beat .6s ease-in-out infinite alternate; }
 .no { width: 34px; height: 34px; background: var(--red); clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); animation: beat .3s ease-in-out infinite alternate; }
+/* Hmph */
+.bubble img.mad { border-radius: 50%; background: #ff9c86; animation: fume .13s linear infinite alternate; }
+@keyframes fume { from { transform: translateX(-1.5px) rotate(-2deg); } to { transform: translateX(1.5px) rotate(2deg); } }
 @keyframes nudge { to { transform: translateX(5px); } }
 @keyframes beat { to { transform: scale(1.18); } }
 
