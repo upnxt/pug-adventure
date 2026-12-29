@@ -58,9 +58,12 @@ counter_lines = union([slab(0.02, 0.03, 0.95, 0.455, -1.2 + 0.9 * i, 0.16) for i
 counter_top = slab(1.0, 3.7, 0.12, 0.02, 0, 1.2) | mat("counter_top", color=(0.96, 0.92, 0.86), roughness=0.6) | group("counter")
 fridge_body = slab(0.95, 1.15, 2.6, 0, 0, 0.06) | bevel(vertical, 0.08) | mat("fridge", color=(0.94, 0.50, 0.46), roughness=0.4) | group("fridge")
 fridge_bits = union([slab(0.03, 1.1, 0.03, 0.48, 0, 1.75), slab(0.07, 0.06, 0.5, 0.52, 0.42, 1.0), slab(0.07, 0.06, 0.34, 0.52, 0.42, 1.95)]) | mat("skirting", color=(1.0, 0.97, 0.91), roughness=0.5) | group("fridge")
-ptable_cloth = union([cone(1.22, 1.06, 1.02, segs=18, at=(0, 0, 0.53))] + [cone(0.16, 0.05, 0.95, segs=7, at=(1.17 * cos(i * 0.5236), 1.17 * sin(i * 0.5236), 0.49)) for i in range(12)]) | cut(box(4, 4, 1, at=(0, 0, 1.535))) | mat("tablecloth", color=(0.99, 0.95, 0.90), roughness=1) | group("partytable")
-ptable_band = union([cone(1.205, 1.18, 0.12, segs=18, at=(0, 0, 0.2)) | scale(1.035, 1.035, 1)]) | mat("tablecloth_band", color=(0.95, 0.60, 0.62), roughness=1) | group("partytable")
-ptable_top = cyl(1.07, 0.03, segs=18, at=(0, 0, 1.045)) | mat("tablecloth", color=(0.99, 0.95, 0.90), roughness=1) | group("partytable")
+# A round tablecloth hanging in soft folds, a rolled hem, and a pink band lying on it
+def cloth_fold(i, g) = sphere(1, segs=16, rings=14) | scale(0.05 + g, 0.12 + g, 0.62 + g) | rot(0, 0, i * 15) | move(1.12 * cos(i * 15 * pi / 180), 1.12 * sin(i * 15 * pi / 180), 0.42)
+def cloth_shape(g) = union([cone(1.19 + g, 1.08 + g, 0.98, segs=48, at=(0, 0, 0.53))] + [cloth_fold(i, g) for i in range(24)]) | cut(box(4, 4, 1, at=(0, 0, -0.47 + 0.04))) | cut(box(4, 4, 1, at=(0, 0, 1.03 + 0.5)))
+ptable_cloth = union([cloth_shape(0), torus(1.19, 0.035, segs=48, rings=8) | move(0, 0, 0.07), torus(1.08, 0.035, segs=48, rings=8) | move(0, 0, 1.02)]) | mat("tablecloth", color=(0.99, 0.95, 0.90), roughness=1) | group("partytable")
+ptable_band = cloth_shape(0.008) | intersect(box(4, 4, 0.1, at=(0, 0, 0.24))) | mat("tablecloth_band", color=(0.95, 0.60, 0.62), roughness=1) | group("partytable")
+ptable_top = cyl(1.08, 0.04, segs=48, at=(0, 0, 1.03)) | mat("tablecloth", color=(0.99, 0.95, 0.90), roughness=1) | group("partytable")
 
 # --- The party ---
 present_box = slab(0.62, 0.62, 0.48, 0, 0, 0) | mat("present", color=(0.42, 0.68, 0.86), roughness=0.8) | group("present")

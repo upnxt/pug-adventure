@@ -8,6 +8,7 @@ import { Place, matte, repaint } from './place.js';
 // the right. It's dark, and everyone the pug has met is hiding in it.
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 const TO_FRONT = -Math.PI / 2; // turns a model's front from +X to +Z
+const CARRIED = 0.7; // how big the cake is, carried in
 const TAIL_TURN = 0.25; // out from behind the curtain, along the wall so it's seen side on
 const WOOL_Y = 0.45; // just high enough to peek over the sofa
 const DOOR = { x: -9.3, z: 1.2 };
@@ -302,6 +303,7 @@ export class Home extends Place {
     await walker.goTo(FRONT_ROW);
     walker.face(HALLWAY);
     you.visible = cake.visible = true;
+    cake.scale.setScalar(CARRIED); // a big cake: a bit smaller in their arms, so they can get their hands under it
     this.carrying = true;
     this.flames = true;
     you.want.carry = 1;
@@ -311,7 +313,10 @@ export class Home extends Place {
     await you.face(CAKE.x, CAKE.z + 1);
     this.carrying = false;
     const from = cake.position.clone();
-    await this.#job(0.7, (u) => cake.position.set(lerp(from.x, CAKE.x, u), from.y * (1 - smoothstep(u, 0, 1)), lerp(from.z, CAKE.z, u)));
+    await this.#job(0.7, (u) => {
+      cake.position.set(lerp(from.x, CAKE.x, u), from.y * (1 - smoothstep(u, 0, 1)), lerp(from.z, CAKE.z, u));
+      cake.scale.setScalar(lerp(CARRIED, 1, smoothstep(u, 0, 1)));
+    });
     sound.play('thud', { volume: 0.3, pitch: 1.6 });
     you.want.carry = 0;
     you.want.joy = 1;
@@ -601,6 +606,7 @@ export class Home extends Place {
     you.rotation.y = TO_FRONT;
     you.want.carry = 0;
     cake.position.set(CAKE.x, 0, CAKE.z);
+    cake.scale.setScalar(1);
     this.guests.settle(CAKE);
     this.guests.calm();
     this.#partyOn();
@@ -670,7 +676,7 @@ export class Home extends Place {
     }
     if (you.visible) {
       you.update(dt);
-      if (this.carrying) you.localToWorld(cake.position.set(0.72, 1.12, 0));
+      if (this.carrying) you.localToWorld(cake.position.set(0.75, 1.28, 0)); // held out in front, hands under the plate
       else if (!you.job) you.turn(x - you.position.x, z - you.position.z, dt * 0.3);
     }
     for (let i = 1; i <= 3; i++) {

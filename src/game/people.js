@@ -75,9 +75,9 @@ export class Person extends Animal {
       const s = i ? -1 : 1;
       const tell = now.talk * Math.max(0, Math.sin(t * 0.9 + s)) * (0.75 + 0.3 * Math.sin(t * 5 + s));
       arm.rotation.z = -s * stride * swing * (1 - now.run) + (1.35 + 0.18 * s * swing) * now.run + 0.9 * now.puffed + tell;
-      arm.rotation.z += (1.32 - arm.rotation.z) * now.carry;
+      arm.rotation.z += (0.72 - arm.rotation.z) * now.carry; // forward and down, hands under what it's holding
       arm.rotation.z += (0.75 + 0.3 * Math.max(0, Math.sin(t * 7 + s * 1.4)) - arm.rotation.z) * now.pet; // down to the pug: stroke, stroke
-      arm.rotation.x = s * (0.1 - 0.12 * now.carry + (2.45 + 0.2 * Math.sin(t * 16)) * now.joy + 0.05 * Math.sin(t * 2));
+      arm.rotation.x = s * (0.1 - 0.32 * now.carry + (2.45 + 0.2 * Math.sin(t * 16)) * now.joy + 0.05 * Math.sin(t * 2));
     });
     if (cane) {
       const [left, right] = this.arms;
