@@ -159,13 +159,17 @@ export class Hud {
 
   // --- The backpack, and the tricks it teaches ----------------------------------
 
-  /** onSnack(kind) is called when one is picked out of the backpack. */
-  offerPack(backpack, school, onSnack) {
-    Object.assign(this, { backpack, onSnack });
+  /**
+   * onOpen() when the backpack opens, onSnack(kind) when one is picked out of it (true if
+   * the pug took it), onTrick(trick) when a trick it knows is picked in the notebook.
+   */
+  offerPack(backpack, school, { onOpen, onSnack, onTrick }) {
+    Object.assign(this, { backpack, onSnack, onTrick });
     $('pack-button').addEventListener('click', () => {
       this.sound.play('tap');
       if (backpack.empty) return this.#wiggle($('pack-button'), 'nope'); // nothing in there yet
       this.togglePack();
+      if (this.packOpen) onOpen?.();
     });
     this.everPacked = !backpack.empty || school.learned > 0;
     this.showPack(backpack);
@@ -200,8 +204,8 @@ export class Hud {
       b.append(img, count);
       b.addEventListener('click', () => {
         this.sound.play('tap');
-        this.togglePack(false);
-        this.onSnack?.(kind);
+        if (this.onSnack?.(kind)) this.togglePack(false);
+        else this.#wiggle(b, 'nope'); // not that one
       });
       return b;
     }));
@@ -228,6 +232,16 @@ export class Hud {
       li.className = known ? 'got' : learning ? 'learning' : 'locked';
       img.alt = known ? trick : 'Not learned yet';
       li.append(img);
+      if (known) { // tap it, and it does it
+        li.setAttribute('role', 'button');
+        li.tabIndex = 0;
+        li.setAttribute('aria-label', `Do the trick: ${trick}`);
+        li.addEventListener('click', () => {
+          this.sound.play('tap');
+          this.toggleBook(false);
+          this.onTrick?.(trick);
+        });
+      }
       if (learning) {
         const dots = document.createElement('div');
         dots.className = 'dots';

@@ -215,7 +215,8 @@ export class Yard extends Place {
         if (this.paths.free(p.x, p.z) && room > most) [turn, stand, most] = [a, p, room];
       }
       this.addThings({ [id]: { model: 'steak', at: [to.x, to.z], turn, stand, reach: 0.92, tap: [0.5, 0.15] } });
-      const { object } = this.things[id];
+      const { object, hit } = this.things[id];
+      hit.userData.onTap = () => this.#pickUpSteak(id); // a tap and it's in the backpack
       object.scale.setScalar(1.15);
       object.visible = false;
       this.steaks.push({ id, object, to, t: -0.45 - i * 0.22, spin: 1 + Math.floor(Math.random() * 2) });
@@ -259,14 +260,13 @@ export class Yard extends Place {
     }
   }
 
-  /** Not for now: into the backpack, to do tricks for later. */
+  /** Tapped: not for now, but into the backpack, to do tricks for later. */
   async #pickUpSteak(id) {
     const { pug, hud, celebrate, collect } = this.game;
     const steak = this.steaks.find((s) => s.id === id && s.landed);
-    if (!steak || steak.eaten) return; // gone while this tap was waiting
+    if (!steak || steak.eaten) return; // still flying, or already gone
     steak.eaten = true;
     this.retire(id);
-    await pug.perform('reachDown');
     collect('steak', steak.object.getWorldPosition(new THREE.Vector3()));
     this.remove(steak.object);
     this.steaks = this.steaks.filter((s) => s !== steak);

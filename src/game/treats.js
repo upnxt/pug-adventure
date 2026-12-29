@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 
 const STAY = 45; // seconds on the ground before they fade
-const BITE = 0.85; // how near the pug has to get
 const BOOST = 10; // seconds of zoomies in each treat
 const MOST = 25; // however many it eats
 export const ZOOM = 1.85; // how much faster
 
-/** Dog biscuits from the sky. Run over one and it goes in the backpack, for a trick later (and the zoomies after). */
+/** Dog biscuits from the sky. Tap one and it goes in the backpack, for a trick later (and the zoomies after). */
 export class Treats extends THREE.Group {
   left = 0; // seconds of speed still to go
   #bits = [];
 
-  constructor(model, { pug, sound, fx, goTo, onCollect }) {
+  constructor(model, { pug, sound, fx, onCollect }) {
     super();
-    Object.assign(this, { model, pug, sound, fx, goTo, onCollect });
+    Object.assign(this, { model, pug, sound, fx, onCollect });
   }
 
   get zooming() {
@@ -40,10 +39,11 @@ export class Treats extends THREE.Group {
     object.scale.setScalar(1.35);
     object.position.copy(from);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.userData.onTap = () => this.goTo(to);
     object.add(hit);
     this.add(object);
-    this.#bits.push({ object, hit, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false });
+    const bit = { object, hit, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false };
+    hit.userData.onTap = () => this.#bits.includes(bit) && this.#pickUp(bit); // even on its way down
+    this.#bits.push(bit);
     this.sound.play('pop', { pitch: 1.3 });
   }
 
@@ -100,7 +100,6 @@ export class Treats extends THREE.Group {
           continue;
         }
       }
-      if (b.t > 0.95 && !pug.held && Math.hypot(pug.position.x - b.to.x, pug.position.z - b.to.z) < BITE) this.#pickUp(b);
     }
 
     // Golden dust behind a pug in a hurry

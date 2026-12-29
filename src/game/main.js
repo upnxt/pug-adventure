@@ -21,7 +21,7 @@ import { Save, drawer, pack, KEY } from './save.js';
 import { keepSafe, startPhone } from './phone.js';
 import { Unlock, KEY as UNLOCKED } from './unlock.js';
 import { School } from './tricks.js';
-import { Backpack } from './backpack.js';
+import { Backpack, SNACKS } from './backpack.js';
 import { Shops } from './shops.js';
 import { SMELLS, Story } from './story.js';
 import { Squirrel } from './squirrel.js';
@@ -94,7 +94,7 @@ squirrel.onLeave = () => hud.think(['squirrel', 'heart'], 3);
 scene.add(squirrel);
 game.squirrel = squirrel;
 
-const treats = new Treats(kit.getObjectByName('treat'), { pug, sound, fx, goTo: (p) => walkTo(p), onCollect: (at) => collect('treat', at) });
+const treats = new Treats(kit.getObjectByName('treat'), { pug, sound, fx, onCollect: (at) => collect('treat', at) });
 const planes = new Planes({ plain: kit.getObjectByName('plane').clone(), golden: kit.getObjectByName('goldplane').clone() }, {
   sound,
   onPlane: () => hatePlane(),
@@ -228,28 +228,60 @@ function collect(kind, at) {
   remember();
 }
 
-/** A snack out of the backpack: a trick for it (sometimes a brand new one), and then it's eaten. */
-let tricking = false;
-async function giveSnack(kind) {
-  if (tricking || scripted || pug.swimming > 0 || place.riding || !backpack.take(kind)) return;
-  tricking = true;
-  hud.showPack(backpack);
-  try {
-    await showOff(kind);
-  } finally {
-    tricking = false;
-    remember();
-  }
+/** The backpack's open: it has a think about which snack it fancies, out of what's in there. */
+let wanted = null;
+function askForSnack() {
+  const kinds = SNACKS.filter((k) => backpack.count(k) > 0);
+  if (!kinds.length || tricking || scripted) return;
+  wanted = kinds[Math.floor(Math.random() * kinds.length)];
+  pug.wake();
+  pug.excite(0.3);
+  hud.think([wanted], 6);
 }
 
-async function showOff(kind) {
+/**
+ * A snack out of the backpack. The one it asked for: a trick for it (sometimes a brand
+ * new one), and then it's eaten. Any other: no thank you, it's still waiting for the one
+ * it wants. Returns whether it was taken.
+ */
+let tricking = false;
+function giveSnack(kind) {
+  if (tricking || scripted || pug.swimming > 0 || place.riding || !backpack.count(kind)) return false;
+  if (wanted && kind !== wanted) {
+    sound.play('snort');
+    pug.perform('flinch');
+    hud.think([kind, 'no'], 1.6);
+    const still = wanted;
+    setTimeout(() => wanted === still && hud.think([still], 4, { quietly: true }), 1700);
+    return false;
+  }
+  backpack.take(kind);
+  wanted = null;
+  tricking = true;
+  hud.showPack(backpack);
+  showOff(kind).finally(() => {
+    tricking = false;
+    remember();
+  });
+  return true;
+}
+
+/** A trick it already knows, picked from the notebook: no snack needed. */
+function doTrick(trick) {
+  if (tricking || scripted || pug.swimming > 0 || place.riding || !school.knows(trick)) return;
+  tricking = true;
+  perform(trick).finally(() => {
+    tricking = false;
+  });
+}
+
+/** Turns to whoever's watching and does it. */
+async function perform(trick, learned = false) {
   ++order;
   game.heading = null;
   errand = false;
   walker.stop();
   pug.wake();
-  const { trick, learned } = school.feed();
-  hud.think([kind], 1.8, { quietly: true }); // ooh, what's that
   pug.excite(0.6);
   // Turned a little to one side of whoever's watching, so a lifted paw isn't hidden behind its chest
   // (a paw held out reads best from one side, a paw waved up high from the other)
@@ -262,7 +294,13 @@ async function showOff(kind) {
     sound.play('found');
     fx.sparks.emit(26, pug.position.clone().setY(1), new THREE.Vector3(0, 1.6, 0), { wild: 3, life: 0.8 });
   }
-  if (trick) await pug.perform(trick);
+  await pug.perform(trick);
+}
+
+async function showOff(kind) {
+  const { trick, learned } = school.feed();
+  hud.think([kind, 'heart'], 1.8, { quietly: true }); // yes, that one!
+  if (trick) await perform(trick, learned);
   await eatSnack(kind);
   hud.refreshTricks(school, learned ? trick : null);
   if (kind === 'treat') treats.boost(); // and a biscuit still gives you the zoomies
@@ -671,7 +709,7 @@ async function startOver() {
 }
 
 pickUp();
-hud.offerPack(backpack, school, (kind) => giveSnack(kind));
+hud.offerPack(backpack, school, { onOpen: () => askForSnack(), onSnack: (kind) => giveSnack(kind), onTrick: (trick) => doTrick(trick) });
 addEventListener('pagehide', remember);
 addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
 startPhone({ remember, closeBook: () => (hud.toggleBook(false), hud.togglePack(false)), bookOpen: () => !document.getElementById('book').hidden || hud.packOpen });
