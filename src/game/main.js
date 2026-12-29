@@ -78,7 +78,13 @@ const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onRestart
 const backpack = new Backpack(), school = new School();
 
 // What places can use to make things happen
-const game = { school, collect: (kind, at) => collect(kind, at), popTreat: (at) => treats.pop(at, place), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+const game = {
+  // Turn round towards whoever's playing, `off` radians to one side
+  faceYou: (off = 0) => {
+    const toward = Math.atan2(VIEW.x, VIEW.z) + off;
+    return Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
+  },
+  school, collect: (kind, at) => collect(kind, at), popTreat: (at) => treats.pop(at, place), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 // Past the street, one of the babies is hiding somewhere in each place

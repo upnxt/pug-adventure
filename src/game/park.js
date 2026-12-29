@@ -3,7 +3,7 @@ import { BigDog } from './bigdog.js';
 import { Cat } from './cat.js';
 import { Ducks } from './ducks.js';
 import { Merry } from './merry.js';
-import { Crowd, sendBack } from './people.js';
+import { Fans } from './people.js';
 import { Place, matte, repaint } from './place.js';
 
 // A wall runs along the back (-Z): the cat's alley comes through on the left,
@@ -24,7 +24,6 @@ const ALONG_WALL = -Math.PI / 2; // turns a model's front from +X to +Z
 /** A spot in front of where the dog lies. Across the screen, so both are seen side-on. */
 const before = (far) => ({ x: DOG.x - far * 0.707, z: DOG.z + far * 0.707 });
 
-// Anywhere the pug has to stop is out of the kids' reach (see KIDS)
 const THINGS = {
   bigdog: { model: null, at: [DOG.x, DOG.z], solid: 1.0, reach: 2.1, stand: before(2.9), tap: [1.25, 0.7] },
   ball: { at: [-0.4, 1.1], reach: 2.0, stand: { x: -0.3, z: -0.85 }, tap: [0.5, 0.15] },
@@ -40,12 +39,12 @@ const THINGS = {
   back: { model: null, at: [GATE_X, WALL_Z], reach: 1.4, tap: [0.85, 0.8] },
 };
 
-// Round the slide
-const KIDS = {
-  people: ['poppy', 'kofi', 'leo'],
-  zone: { x: -4.0, z: -2.7, r: 3.1 },
-  spots: [[-3.3, -2.15], [-2.5, -4.3], [-4.3, -4.7], [-4.7, -2.25], [-2.2, -2.7], [-5.9, -2.35]],
-};
+// About the park, each doing their own thing, and all of them hoping for a pug to pet
+const KIDS = [
+  { name: 'poppy', at: [-3.4, -1.75], face: [SLIDE.x, SLIDE.z] }, // waiting for a go on the slide
+  { name: 'kofi', at: [2.9, 0.45], face: [POND.x, POND.z] }, // watching the ducks
+  { name: 'leo', at: [6.4, 0.7], face: [5.6, 3.1] }, // keeping an eye on the molehill
+];
 
 export class Park extends Place {
   bounds = { minX: -11.2, maxX: 11.0, minZ: -5.5, maxZ: 4.5 };
@@ -99,8 +98,13 @@ export class Park extends Place {
     this.ducks.mother.scale.setScalar(1.15);
     this.add(this.ducks);
 
+    for (const { name, at } of KIDS) {
+      // On the near side of them, so the pug isn't hidden behind them
+      this.addThings({ [name]: { model: null, at, solid: 0.3, reach: 1.05, stand: { x: at[0] + 0.35, z: at[1] + 0.95 }, tap: [0.45, 0.75] } });
+      this.special[name] = () => this.#petted(name);
+    }
     this.ready();
-    this.kids = new Crowd(kit, this, game, (kid) => sendBack(kid, game, (s, tick) => this.#job(s, tick), { place: 'park', from: 'street' }), KIDS);
+    this.kids = new Fans(kit, this, game, KIDS);
     this.add(this.kids);
     const clear = [[POND.x, POND.z, 2.6], [POND.x - 1.5, POND.z, 2], [POND.x + 1.5, POND.z, 2], [3.8, -3.8, 1.8], [HEAP.x, HEAP.z, 1.1], [5.6, 3.1, 0.7], [DOG.x, DOG.z, 1.6], [-9.6, 1.5, 0.5], [MERRY.x, MERRY.z, 1.5]];
     this.grass(480, { minX: -11, maxX: 11.3, minZ: -5.8, maxZ: 5 }, clear);
@@ -607,6 +611,32 @@ export class Park extends Place {
     this.focus = null;
     this.game.pug.rotation.z = 0;
     if (this.game.story.did.has('bigFriend')) this.dog.want.lie = 1;
+  }
+
+  /** Pugs love attention: down it goes, for a good long pat. The first time, a biscuit too. */
+  async #petted(name) {
+    const { pug, sound, fx, hud, story, popTreat, celebrate, faceYou } = this.game, kid = this.kids.byName(name);
+    // Face to you, side on to the kid, so both are seen
+    const side = Math.sign((kid.position.x - pug.position.x) || 1);
+    await faceYou(side * 0.9);
+    kid.petting = true;
+    sound.play('love');
+    hud.think([name, 'heart', 'pug'], 2.4);
+    pug.excite(0.6);
+    const { x, z } = pug.position;
+    const hearts = setInterval(() => fx.hearts.emit(5, new THREE.Vector3(x, 0.9, z), new THREE.Vector3(0, 1.1, 0), { wild: 0.9, life: 1.1 }), 400);
+    await pug.perform('down');
+    clearInterval(hearts);
+    kid.petting = false;
+    if (story.did.has(`petted_${name}`)) return;
+    story.did.add(`petted_${name}`);
+    kid.joy = 1.2; // thank you, puggy
+    popTreat(kid.localToWorld(new THREE.Vector3(0.35, 1.1, 0)));
+    if (KIDS.every((k) => story.did.has(`petted_${k.name}`))) {
+      for (const k of this.kids.all) k.joy = 2;
+      sound.play('hooray', { volume: 0.6 });
+      await celebrate();
+    }
   }
 
   update(dt) {

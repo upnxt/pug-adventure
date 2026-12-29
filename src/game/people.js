@@ -30,12 +30,12 @@ export function lineUp(kit) {
   return Object.fromEntries(Object.entries(PEOPLE).map(([name, look]) => [name, new Person(kit, look)]));
 }
 
-/** Somebody. Moods: walk, run, joy (arms up), puffed, talk, feed (scattering crumbs), and carry (both hands full). */
+/** Somebody. Moods: walk, run, joy (arms up), puffed, talk, feed (scattering crumbs), carry (both hands full) and pet (bent over a pug). */
 export class Person extends Animal {
   constructor(kit, { model, only, keep, paint }) {
     const copy = kit.getObjectByName(model).clone();
     const face = copy.children.map((o) => o.name).filter((n) => /_(eyes|cheeks|smile|mouth|hair|hair_\w+|beard|glasses)$/.test(n));
-    super(copy, [`${model}_head`, ...face], { walk: 0, run: 0, joy: 0, puffed: 0, talk: 0, feed: 0, carry: 0 });
+    super(copy, [`${model}_head`, ...face], { walk: 0, run: 0, joy: 0, puffed: 0, talk: 0, feed: 0, carry: 0, pet: 0 });
     repaint(this, paint);
     for (const name of only) this.parts[name].visible = keep.includes(name);
     const part = (n) => this.parts[`${model}_${n}`];
@@ -57,6 +57,9 @@ export class Person extends Animal {
     this.body.position.y = 0.05 * Math.abs(Math.cos(this.step)) * now.walk + (this.grownUp ? 0.12 : 0.3) * hop - 0.05 * now.puffed;
     this.body.rotation.z = -(cane ? 0.08 : 0.16) * now.run * now.walk - 0.3 * now.puffed - (cane ? 0.07 : 0);
     this.body.rotation.x = cane ? 0.07 * swing * now.walk : 0; // a bit of a waddle
+    // Bent right over, for a pat
+    this.body.rotation.z -= 0.42 * now.pet;
+    this.body.position.y -= 0.06 * now.pet;
     this.legs[0].rotation.z = stride * swing + 0.3 * now.puffed;
     this.legs[1].rotation.z = -stride * swing + 0.3 * now.puffed;
     // Arms: swinging, reaching out for the pug, in the air, or helping to tell a story
@@ -65,6 +68,7 @@ export class Person extends Animal {
       const tell = now.talk * Math.max(0, Math.sin(t * 0.9 + s)) * (0.75 + 0.3 * Math.sin(t * 5 + s));
       arm.rotation.z = -s * stride * swing * (1 - now.run) + (1.35 + 0.18 * s * swing) * now.run + 0.9 * now.puffed + tell;
       arm.rotation.z += (1.32 - arm.rotation.z) * now.carry;
+      arm.rotation.z += (0.75 + 0.3 * Math.max(0, Math.sin(t * 7 + s * 1.4)) - arm.rotation.z) * now.pet; // down to the pug: stroke, stroke
       arm.rotation.x = s * (0.1 - 0.12 * now.carry + (2.45 + 0.2 * Math.sin(t * 16)) * now.joy + 0.05 * Math.sin(t * 2));
     });
     if (cane) {
@@ -75,7 +79,7 @@ export class Person extends Animal {
       right.rotation.z = THREE.MathUtils.lerp(right.rotation.z * 0.35 + 0.12, 2.55 + 0.45 * Math.sin(t * 11), wave);
       right.rotation.x *= 1 - 0.7 * now.joy;
     }
-    this.head.rotation.z = 0.14 * now.run + 0.12 * now.joy - 0.1 * now.puffed + 0.12 * Math.sin(t * 5) * now.puffed + 0.07 * Math.sin(t * 2.7) * now.talk - 0.3 * now.feed;
+    this.head.rotation.z = -0.25 * now.pet + 0.14 * now.run + 0.12 * now.joy - 0.1 * now.puffed + 0.12 * Math.sin(t * 5) * now.puffed + 0.07 * Math.sin(t * 2.7) * now.talk - 0.3 * now.feed;
     this.head.rotation.x = 0.08 * Math.sin(t * 1.9) * (1 - now.run);
     this.head.rotation.y = 0.25 * Math.sin(t * 0.8) * (1 - now.run) * (1 - now.joy) * (1 - 0.8 * now.talk);
     this.eyes.scale.y = Math.sin(t * 1.3) > 0.985 ? 0.12 : 1;
@@ -284,6 +288,63 @@ export class Crowd extends THREE.Group {
   #got(who) {
     for (const w of this.all) this.#become(w, 'cheer');
     this.caught(who);
+  }
+}
+
+/**
+ * People about the place who'd love to pet the pug, each in a spot of their own.
+ * They look round and wave as it comes near, and `pet(who)` bends them over it.
+ *
+ *   list   [{ name, at: [x, z], face: [x, z] }]
+ */
+export class Fans extends THREE.Group {
+  constructor(kit, place, game, list) {
+    super();
+    Object.assign(this, { place, game });
+    this.all = list.map(({ name, at, face }, i) => {
+      const who = new Person(kit, PEOPLE[name]);
+      Object.assign(who, { name, home: at, face, time: i * 2.3, wait: 2 + i * 1.7, waved: false, petting: false });
+      who.position.set(at[0], 0, at[1]);
+      who.rotation.y = Math.atan2(-(face[1] - at[1]), face[0] - at[0]);
+      this.add(who);
+      return who;
+    });
+  }
+
+  byName(name) {
+    return this.all.find((w) => w.name === name);
+  }
+
+  /** As if the pug had never been. */
+  reset() {
+    for (const who of this.all) {
+      who.waved = who.petting = false;
+      who.want.pet = who.want.joy = 0;
+    }
+  }
+
+  update(dt) {
+    const { pug } = this.game, at = pug.position;
+    for (const who of this.all) {
+      const { position: p } = who, near = Math.hypot(at.x - p.x, at.z - p.z);
+      who.want.pet = who.petting ? 1 : 0;
+      if (who.petting || near < 3.6) who.turn(at.x - p.x, at.z - p.z, dt);
+      else who.turn(who.face[0] - p.x, who.face[1] - p.z, dt);
+      // Here, puggy! Arms up when it first comes near, and a little hop now and then anyway
+      if (!who.petting && near < 3.6 && !who.waved) {
+        who.waved = true;
+        who.joy = 1.1;
+        this.game.sound.play('boing', { pitch: 1.6, volume: 0.4 * this.place.loudness(p.x, p.z) });
+      }
+      if (near > 5) who.waved = false;
+      if ((who.wait -= dt) <= 0) {
+        who.wait = 4 + Math.random() * 4;
+        if (!who.petting) who.joy = 0.6;
+      }
+      who.joy = Math.max(0, (who.joy ?? 0) - dt);
+      who.want.joy = who.joy > 0 && !who.petting ? 1 : 0;
+      who.update(dt);
+    }
   }
 }
 
