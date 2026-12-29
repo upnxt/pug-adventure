@@ -234,10 +234,10 @@ export class Park extends Place {
 
     bread: async () => {
       const { pug, story, hud, fx, sound, found } = this.game;
-      if (pug.held || story.did.has('hasBread')) return hud.think(story.thought);
-      if (story.did.has('ballAshore')) {
+      if (pug.held || story.did.has('hasBread') || story.did.has('ballAshore')) {
         await pug.sniff(0.2);
-        return hud.think(['bread', 'heart'], 2);
+        if (this.#picnic()) return; // still something good in there
+        return pug.held || story.did.has('hasBread') ? hud.think(story.thought) : hud.think(['bread', 'heart'], 2);
       }
       const { x, z } = this.things.bread;
       await pug.perform('dive', {
@@ -247,6 +247,7 @@ export class Park extends Place {
             this.bread = this.put('bread', x, z);
             pug.hold(this.bread);
             sound.play('pop');
+            this.#picnic();
           }
         },
       });
@@ -603,9 +604,23 @@ export class Park extends Place {
     return this.aloft || this.merry.riding;
   }
 
+  /**
+   * A sandwich and some cheese hop out of the basket, for the backpack. Once a visit.
+   * Returns whether they did.
+   */
+  #picnic() {
+    if (this.picnicked) return false;
+    this.picnicked = true;
+    const { x, z } = this.things.bread, { popTreat } = this.game;
+    popTreat(new THREE.Vector3(x, 0.55, z), 'sandwich');
+    setTimeout(() => popTreat(new THREE.Vector3(x, 0.55, z), 'snackcheese'), 250);
+    return true;
+  }
+
   /** Coming back from the shops: the dog has settled down again. */
   arrived() {
     this.aloft = false;
+    this.picnicked = false;
     this.kids.reset();
     this.merry.reset();
     this.focus = null;

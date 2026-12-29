@@ -84,7 +84,7 @@ const game = {
     const toward = Math.atan2(VIEW.x, VIEW.z) + off;
     return Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
   },
-  school, collect: (kind, at) => collect(kind, at), popTreat: (at) => treats.pop(at, place), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+  school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind) => treats.pop(at, place, kind), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 // Past the street, one of the babies is hiding somewhere in each place
@@ -104,7 +104,7 @@ squirrel.onLeave = () => hud.think(['squirrel', 'heart'], 3);
 scene.add(squirrel);
 game.squirrel = squirrel;
 
-const treats = new Treats(kit.getObjectByName('treat'), { pug, sound, fx, onCollect: (at) => collect('treat', at) });
+const treats = new Treats(Object.fromEntries(['treat', 'sandwich', 'snackcheese'].map((k) => [k, kit.getObjectByName(k)])), { pug, sound, fx, onCollect: (kind, at) => collect(kind, at) });
 const planes = new Planes({ plain: kit.getObjectByName('plane').clone(), golden: kit.getObjectByName('goldplane').clone() }, {
   sound,
   onPlane: () => hatePlane(),
@@ -347,10 +347,11 @@ async function eatSnack(kind) {
   const food = kit.getObjectByName(kind).clone();
   for (const part of food.children) if (/_bite\d$/.test(part.name)) part.visible = /_bite0$/.test(part.name);
   const size = kind === 'steak' ? 1.15 : 1.35;
+  const CRUMBS = { steak: ['#994a33', '#e57a73'], treat: ['#e3a152', '#ad6e38'], sandwich: ['#f2dca6', '#78bf54'], snackcheese: ['#f9d453', '#fbe7a0'] };
   food.scale.setScalar(size);
   const at = pug.localToWorld(new THREE.Vector3(0.62, 0, 0)), ground = place.surfaceAt(at.x, at.z) + 0.02;
   const from = fromBackpack(), spin = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2);
-  food.rotation.y = pug.rotation.y + (kind === 'steak' ? Math.PI / 2 : Math.PI); // a biscuit end-on, to bite from the end
+  food.rotation.y = pug.rotation.y + (kind === 'steak' ? Math.PI / 2 : Math.PI); // the rest end-on, to bite from the tip
   food.position.copy(from);
   scene.add(food);
   sound.play('pop', { pitch: 1.3 });
@@ -367,7 +368,7 @@ async function eatSnack(kind) {
   });
   food.position.y = ground;
   await pug.perform('eat', {
-    onProgress: (t) => place.eat(food, t, { crumbs: kind === 'steak' ? ['#994a33', '#e57a73'] : ['#e3a152', '#ad6e38'] }),
+    onProgress: (t) => place.eat(food, t, { crumbs: CRUMBS[kind] }),
   });
   scene.remove(food);
 }

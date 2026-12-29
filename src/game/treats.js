@@ -5,14 +5,18 @@ const BOOST = 10; // seconds of zoomies in each treat
 const MOST = 25; // however many it eats
 export const ZOOM = 1.85; // how much faster
 
-/** Dog biscuits from the sky. Tap one and it goes in the backpack, for a trick later (and the zoomies after). */
+/**
+ * Dog biscuits from the sky (and other snacks, popping out of things). Tap one and it
+ * goes in the backpack, for a trick later (and the zoomies after a biscuit).
+ * `models` has one for each kind.
+ */
 export class Treats extends THREE.Group {
   left = 0; // seconds of speed still to go
   #bits = [];
 
-  constructor(model, { pug, sound, fx, onCollect }) {
+  constructor(models, { pug, sound, fx, onCollect }) {
     super();
-    Object.assign(this, { model, pug, sound, fx, onCollect });
+    Object.assign(this, { models, pug, sound, fx, onCollect });
   }
 
   get zooming() {
@@ -40,7 +44,7 @@ export class Treats extends THREE.Group {
   }
 
   /** Out of a bush it hops, to land close by on the pug's side. */
-  pop(from, place) {
+  pop(from, place, kind = 'treat') {
     const { pug } = this;
     const toward = Math.atan2(pug.position.z - from.z, pug.position.x - from.x);
     let to = null;
@@ -50,18 +54,19 @@ export class Treats extends THREE.Group {
       if (place.paths.free(x, z)) to = new THREE.Vector3(x, place.surfaceAt(x, z) + 0.02, z);
     }
     to ??= pug.position.clone().setY(place.surfaceAt(pug.position.x, pug.position.z) + 0.02);
-    this.#add(from, to, 0.9);
+    this.#add(from, to, 0.9, kind);
     this.sound.play('pop', { pitch: 1.5 });
   }
 
-  #add(from, to, arc = 0) {
-    const object = this.model.clone();
+  #add(from, to, arc = 0, kind = 'treat') {
+    const object = this.models[kind].clone();
+    for (const part of object.children) if (/_bite\d$/.test(part.name)) part.visible = /_bite0$/.test(part.name);
     object.scale.setScalar(1.35);
     object.position.copy(from);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     object.add(hit);
     this.add(object);
-    const bit = { object, hit, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false, arc };
+    const bit = { object, hit, kind, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false, arc };
     hit.userData.onTap = () => this.#bits.includes(bit) && this.#pickUp(bit); // even on its way down
     this.#bits.push(bit);
   }
@@ -71,7 +76,7 @@ export class Treats extends THREE.Group {
     this.#drop(bit);
     fx.sparks.emit(10, bit.to.clone().setY(bit.to.y + 0.3), new THREE.Vector3(0, 1.4, 0), { wild: 2, life: 0.6 });
     pug.excite(0.12);
-    this.onCollect?.(bit.object.position.clone());
+    this.onCollect?.(bit.kind, bit.object.position.clone());
   }
 
   /** Eaten after a trick: off it goes, faster than ever. */

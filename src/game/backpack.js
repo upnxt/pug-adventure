@@ -1,6 +1,7 @@
-// The snacks the pug is carrying for later: steaks off the grill, biscuits from the golden plane.
+// The snacks the pug is carrying for later: steaks off the grill, biscuits from the golden plane
+// and the bushes, and a sandwich and some cheese out of the picnic basket.
 
-export const SNACKS = ['steak', 'treat'];
+export const SNACKS = ['steak', 'treat', 'sandwich', 'snackcheese'];
 
 export class Backpack {
   items = [];

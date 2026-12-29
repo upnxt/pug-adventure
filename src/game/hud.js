@@ -197,7 +197,7 @@ export class Hud {
       img.alt = '';
       count.className = 'count';
       count.textContent = backpack.count(kind);
-      b.setAttribute('aria-label', kind === 'steak' ? 'A steak' : 'A dog biscuit');
+      b.setAttribute('aria-label', { steak: 'A steak', treat: 'A dog biscuit', sandwich: 'A sandwich', snackcheese: 'Some cheese' }[kind]);
       b.append(img, count);
       b.addEventListener('click', () => {
         this.sound.play('tap');
