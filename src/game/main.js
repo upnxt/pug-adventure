@@ -20,6 +20,7 @@ import { BLUE, YELLOW, makeBaby } from './puppy.js';
 import { Save, drawer, pack, KEY } from './save.js';
 import { keepSafe, startPhone } from './phone.js';
 import { Unlock, KEY as UNLOCKED } from './unlock.js';
+import { Tricks } from './tricks.js';
 import { Shops } from './shops.js';
 import { SMELLS, Story } from './story.js';
 import { Squirrel } from './squirrel.js';
@@ -211,6 +212,36 @@ async function walkTo(point) {
     if (mine !== order) return;
   }
   walker.goTo(point);
+}
+
+/** Five pats and it does a trick, then looks very pleased with itself. */
+const tricks = new Tricks();
+let tricking = false;
+async function showOff(trick) {
+  tricking = true;
+  try {
+    await doTrick(trick);
+  } finally {
+    tricking = false;
+  }
+}
+
+async function doTrick(trick) {
+  const mine = ++order;
+  game.heading = null;
+  errand = false;
+  walker.stop();
+  pug.excite(0.6);
+  // Turned a little to one side of whoever's watching, so a lifted paw isn't hidden behind its chest
+  // (a paw held out reads best from one side, a paw waved up high from the other)
+  if (!eyes.on) {
+    const toward = Math.atan2(VIEW.x, VIEW.z) + (trick === 'wave' ? 0.6 : -0.6);
+    const look = { x: pug.position.x + Math.sin(toward), z: pug.position.z + Math.cos(toward) };
+    await Promise.race([walker.face(look), new Promise((ok) => setTimeout(ok, 1200))]);
+    if (order !== mine) return; // they sent it somewhere else meanwhile
+  }
+  await pug.perform(trick);
+  if (!scripted) hud.think(['heart'], 2.4);
 }
 
 async function bigSniff() {
@@ -443,7 +474,10 @@ canvas.addEventListener('pointerup', async () => {
   } else if (on.pug) {
     pug.excite(0.35);
     sound.play('snort');
-    if (!scripted) hud.think(story.thought);
+    // Every pat counts (a sneeze in the middle doesn't spoil it), except while it's already showing off
+    const trick = scripted || pug.swimming > 0 || tricking ? null : tricks.tap(performance.now() / 1000);
+    if (trick) showOff(trick);
+    else if (!scripted) hud.think(story.thought);
   } else if (on.thing) {
     sound.play('tap', { volume: 0.6 });
     visit(on.thing);

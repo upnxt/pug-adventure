@@ -532,6 +532,114 @@ const every = (sound, rate, from, to) => {
   return cues;
 };
 
+// --- Tricks, for whoever keeps patting --------------------------------------------
+
+/** Rear down, chest up, looking up at whoever asked. w: how far, 0 to 1. */
+function sitting(p, w) {
+  p.bodyY -= 0.2 * w;
+  p.bodyPitch += 0.58 * w;
+  p.neckPitch -= 0.36 * w;
+  p.headPitch += 0.1 * w;
+  for (const leg of ['FL', 'FR']) p.feet[leg][0] -= 0.06 * w;
+  for (const leg of ['BL', 'BR']) p.feet[leg][0] += 0.1 * w;
+}
+
+const SIT_SECONDS = 2.4;
+
+function sit(p, t) {
+  const w = hump(0, 0.35, SIT_SECONDS - 0.4, SIT_SECONDS, t);
+  sitting(p, w);
+  p.headRoll += 0.22 * hump(0.6, 0.9, 1.6, 1.9, t); // well?
+  p.tailWag += 0.9 * sin(t * 11) * w;
+  p.earsOut += 0.15 * w;
+}
+
+const PAW_SECONDS = 3;
+
+function paw(p, t) {
+  const w = hump(0, 0.35, PAW_SECONDS - 0.4, PAW_SECONDS, t);
+  sitting(p, w);
+  // One front paw up and out, for shaking: up, down, up, down
+  const up = hump(0.45, 0.75, PAW_SECONDS - 0.75, PAW_SECONDS - 0.45, t);
+  const shake = up * sin((t - 0.75) * 2 * PI * 1.6);
+  p.feet.FR[0] += (0.19 + 0.02 * shake) * up;
+  p.feet.FR[1] += (0.27 + 0.035 * shake) * up;
+  p.feet.FR[2] += 0.07 * up;
+  p.bodyRoll -= 0.06 * up; // leaning off it
+  p.headRoll += 0.18 * up;
+  p.tailWag += 0.9 * sin(t * 11) * w;
+}
+
+const WAVE_SECONDS = 3;
+
+function wave(p, t) {
+  const w = hump(0, 0.35, WAVE_SECONDS - 0.4, WAVE_SECONDS, t);
+  sitting(p, w);
+  // A paw right up by its ear, waving hello
+  const up = hump(0.4, 0.7, WAVE_SECONDS - 0.7, WAVE_SECONDS - 0.4, t);
+  // (the same paw it shakes with, so it's the one on the side facing whoever's watching)
+  p.feet.FR[0] += 0.12 * up;
+  p.feet.FR[1] += (0.34 + 0.03 * sin(t * 2 * PI * 4.4)) * up;
+  p.feet.FR[2] += (0.1 + 0.07 * sin(t * 2 * PI * 2.2)) * up;
+  p.bodyRoll -= 0.08 * up;
+  p.headRoll += 0.15 * up;
+  p.jaw += 0.3 * up;
+  p.tongue += 0.7 * up;
+  p.tailWag += 0.9 * sin(t * 11) * w;
+}
+
+const STAND_SECONDS = 3;
+
+function stand(p, t) {
+  // Right up on its back legs, front paws tucked, wobbling to keep its balance
+  const w = hump(0, 0.45, STAND_SECONDS - 0.45, STAND_SECONDS, t);
+  const wobble = sin(t * 2 * PI * 1.3);
+  p.bodyY -= 0.09 * w;
+  p.bodyPitch += (1.2 + 0.05 * wobble) * w;
+  p.bodyRoll += 0.05 * sin(t * 2 * PI * 0.9) * w;
+  p.neckPitch -= 0.95 * w;
+  p.headPitch -= 0.1 * w;
+  for (const [leg, phase] of [['FL', 0], ['FR', 1.4]]) {
+    p.feet[leg][0] -= 0.17 * w;
+    p.feet[leg][1] += (0.27 + 0.03 * sin(t * 2 * PI * 2.4 + phase)) * w;
+  }
+  for (const [leg, phase] of [['BL', 0], ['BR', PI]]) {
+    p.feet[leg][0] += (0.12 + 0.02 * sin(t * 2 * PI * 1.3 + phase)) * w;
+    p.feet[leg][1] += 0.025 * Math.max(0, sin(t * 2 * PI * 1.3 + phase)) * w; // little steps
+  }
+  p.jaw += 0.25 * w;
+  p.tongue += 0.8 * w;
+  p.earsOut += 0.3 * w;
+  p.tailWag += 0.9 * sin(t * 11) * w;
+}
+
+const DOWN_SECONDS = 2.8;
+
+function down(p, t) {
+  // Flat on its belly, but wide awake, chin up and wagging
+  const w = hump(0, 0.4, DOWN_SECONDS - 0.45, DOWN_SECONDS, t);
+  sleep(p, 0, w, 0);
+  p.breath -= w;
+  p.squint -= 2 * w;
+  p.neckPitch += 0.62 * w;
+  p.headPitch -= 0.35 * w;
+  p.headRoll += 0.2 * hump(0.8, 1.1, 1.8, 2.1, t);
+  p.tailWag += 0.9 * sin(t * 11) * w;
+}
+
+const PLAY_DEAD_SECONDS = 3.4;
+const playingDead = (t) => hump(0.2, 0.75, PLAY_DEAD_SECONDS - 0.7, PLAY_DEAD_SECONDS - 0.3, t);
+
+function playDead(p, t) {
+  // Bang! Over onto its back, legs in the air, very still... then straight back up, delighted
+  const w = hump(0, 0.3, PLAY_DEAD_SECONDS - 0.5, PLAY_DEAD_SECONDS, t);
+  sleep(p, 0, w, playingDead(t));
+  p.breath -= w;
+  const peek = hump(1.7, 1.8, 2.1, 2.2, t); // one eye open: is anyone watching?
+  p.squint -= 0.6 * peek;
+  p.tailWag += 0.9 * sin(t * 11) * smooth(PLAY_DEAD_SECONDS - 0.8, PLAY_DEAD_SECONDS - 0.5, t) * w;
+}
+
 /**
  * Things the pug can be asked to do. `turns` is how far it spins on the spot,
  * `back` how far it jumps away, `over` how far it has rolled onto its back, `cues` the sounds that go with it: [seconds, name].
@@ -554,4 +662,11 @@ export const ACTIONS = {
   dive: { seconds: DIVE_SECONDS, pose: dive, cues: [[0.05, 'boing'], [0.5, 'rustle'], [1.2, 'rustle'], [2.65, 'thud']] },
   slide: { seconds: SLIDE_SECONDS, pose: slide, cues: [[SLIDE_SECONDS - 0.05, 'thud']] },
   reachDown: { seconds: REACH_DOWN_SECONDS, pose: reachDown, cues: [[0.48, 'nom']] },
+  // Tricks
+  sit: { seconds: SIT_SECONDS, pose: sit, cues: [[0.3, 'step'], [1.0, 'yip']] },
+  paw: { seconds: PAW_SECONDS, pose: paw, cues: [[0.3, 'step'], [0.8, 'yip']] },
+  wave: { seconds: WAVE_SECONDS, pose: wave, cues: [[0.3, 'step'], [0.8, 'yip'], [1.6, 'yip']] },
+  stand: { seconds: STAND_SECONDS, pose: stand, cues: [[0.1, 'boing'], ...every('step', 2.6, 0.6, STAND_SECONDS - 0.6), [STAND_SECONDS - 0.15, 'thud']] },
+  down: { seconds: DOWN_SECONDS, pose: down, cues: [[0.4, 'thud'], [1.2, 'snort']] },
+  playDead: { seconds: PLAY_DEAD_SECONDS, pose: playDead, over: playingDead, cues: [[0.55, 'thud'], [PLAY_DEAD_SECONDS - 0.5, 'boing'], [PLAY_DEAD_SECONDS - 0.2, 'yip']] },
 };
