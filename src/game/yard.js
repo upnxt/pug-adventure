@@ -57,8 +57,9 @@ export class Yard extends Place {
     this.put('house', -6.9, 0);
     for (let x = -6.5; x < 7; x++) if (x !== GAP_X) this.put('fence', x, FENCE_Z);
     this.gap = this.put('gap', GAP_X, FENCE_Z);
-    for (let x = -6.4; x < 7; x++) this.put('hedge', x, 5.5);
-    for (let z = -5; z < 5.5; z++) this.put('hedge', 6.95, z, Math.PI / 2);
+    // Hedges along the back and the side, meeting square in the corner
+    this.hedgeRow(-6.96, 6.95 + 0.28, 5.5);
+    this.hedgeRow(-5.56, 5.5 + 0.28, 6.95, true);
     this.put('can', 3.6, -4.75, 0.5);
     this.solids.set('can', { x: 3.6, z: -4.75, r: 0.35 });
     this.solids.set('step', { x: -6.3, z: DOOR.z, hx: 0.6, hz: 1.3 });

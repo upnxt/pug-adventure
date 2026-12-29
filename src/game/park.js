@@ -128,8 +128,8 @@ export class Park extends Place {
     this.put('pillar', -8.1, WALL_Z);
     this.put('wall', -7.5, WALL_Z);
     this.put('gate', -10.15, WALL_Z).rotation.y = 1.75;
-    for (let x = -11.4; x < 12; x++) this.put('hedge', x, 5.15);
-    for (let z = -5.6; z < 5.2; z++) this.put('hedge', 11.7, z, Math.PI / 2);
+    this.hedgeRow(-11.96, 11.7 + 0.28, 5.15);
+    this.hedgeRow(-6.16, 5.15 + 0.28, 11.7, true);
 
     // Over the wall: rooftops, and somewhere that smells amazing
     this.put('shop', 8.4, -8.0, ALONG_WALL);

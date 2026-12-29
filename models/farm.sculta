@@ -44,7 +44,7 @@ tractor_seat = union([box(0.44, 0.5, 0.1, at=(-0.45, 0, 0.92)), box(0.1, 0.5, 0.
 tractor_grill = union([box(0.06, 0.42, 0.3, at=(1.25, 0, 0.86)), cyl(0.045, 0.6, segs=8, at=(0.78, 0.2, 1.36)), cyl(0.06, 0.1, segs=8, at=(0.78, 0.2, 1.66))]) | mat("tractor_grey", color=(0.45, 0.46, 0.50), roughness=0.6) | group("tractor")
 tractor_wheel = union([torus(0.2, 0.03, segs=14, rings=6) | rot(0, 62, 0) | move(-0.02, 0, 1.34), cyl(0.025, 0.4, segs=6) | rot(0, -28, 0) | move(0.07, 0, 1.18)]) | mat("seat", color=(0.30, 0.28, 0.31), roughness=0.8) | group("tractor")
 tractor_lamps = union([cyl(0.09, 0.07, segs=10, axis="x", at=(1.26, 0.23, 1.06)), cyl(0.09, 0.07, segs=10, axis="x", at=(1.26, -0.23, 1.06))]) | mat("lamp", color=(1.0, 0.95, 0.75), roughness=0.3) | group("tractor")
-def tyre(r, w, x, y) = union([cyl(r, w, segs=14, axis="y", at=(x, y, r))] + [box(0.1, w + 0.04, 0.09) | move(0, 0, r) | rot(0, 30 * i, 0) | move(x, y, r) for i in range(12)])
+def tyre(r, w, x, y) = union([cyl(r, w, segs=32, axis="y", at=(x, y, r))] + [box(0.1, w + 0.04, 0.09) | move(0, 0, r) | rot(0, 30 * i, 0) | move(x, y, r) for i in range(12)])
 def hub(r, w, x, y, z) = union([cyl(r, w, segs=10, axis="y", at=(x, y, z)), box(r * 1.5, w + 0.02, 0.05, at=(x, y, z))])
 tractor_back = union([tyre(0.58, 0.3, -0.5, 0.62), tyre(0.58, 0.3, -0.5, -0.62)]) | mat("tyre", color=(0.24, 0.23, 0.26), roughness=0.9) | pivot((-0.5, 0, 0.58)) | group("tractor")
 tractor_back_hub = union([hub(0.3, 0.34, -0.5, 0.62, 0.58), hub(0.3, 0.34, -0.5, -0.62, 0.58)]) | mat("hub", color=(0.97, 0.80, 0.40), roughness=0.5) | pivot((-0.5, 0, 0.58)) | group("tractor")

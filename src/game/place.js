@@ -246,6 +246,19 @@ export class Place extends THREE.Group {
     pug.excite(0.3);
   }
 
+  /**
+   * A row of hedge filling exactly from `a` to `b`, its outer ends: along x at z = `at`,
+   * or with `alongZ`, along z at x = `at`. Rows that meet then make a clean corner.
+   */
+  hedgeRow(a, b, at, alongZ = false) {
+    const len = 1.12, n = Math.max(1, Math.ceil((b - a) / 1.0)), step = n > 1 ? (b - a - len) / (n - 1) : 0;
+    for (let i = 0; i < n; i++) {
+      const c = a + len / 2 + i * step;
+      if (alongZ) this.put('hedge', at, c, Math.PI / 2);
+      else this.put('hedge', c, at);
+    }
+  }
+
   /** Take something out of the world, so it can't be tapped again. */
   retire(id) {
     const { hit } = this.things[id];

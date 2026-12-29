@@ -24,12 +24,15 @@ mat_rug = box(0.6, 1.1, 0.04, at=(0, 0, 0.02)) | mat("rug", color=(0.63, 0.45, 0
 mat_stripe = union([box(0.07, 0.98, 0.012, at=(0.2, 0, 0.044)), box(0.07, 0.98, 0.012, at=(-0.2, 0, 0.044))]) | mat("rug_line", color=(0.88, 0.76, 0.58), roughness=1) | group("doormat")
 
 # --- Car, nose towards +X ---
+# A round tyre: a drum with rolled shoulders, and a hub with a cap
+def tire(r, w, x, y) = union([cyl(r, w - 0.12, segs=32, axis="y", at=(x, y, r)), torus(r - 0.06, 0.06, segs=32, rings=10) | rot(90, 0, 0) | move(x, y + w / 2 - 0.06, r), torus(r - 0.06, 0.06, segs=32, rings=10) | rot(90, 0, 0) | move(x, y - w / 2 + 0.06, r)])
+def hub(r, w, x, y) = union([cyl(r, w + 0.02, segs=24, axis="y", at=(x, y, r * 2.1)), sphere(r * 0.45, segs=14, rings=10) | scale(1, 1.4, 1) | move(x, y, r * 2.1)])
 car_body = union([box(3.9, 1.9, 0.62, at=(0, 0, 0.72)) | bevel(top_rim, 0.14), box(2.0, 1.66, 0.72, at=(-0.35, 0, 1.36)) | bevel(top_rim, 0.2)])
   | mat("car", color=(0.96, 0.62, 0.42), roughness=0.45) | group("car")
 car_glass = union([box(0.06, 1.36, 0.44, at=(0.64, 0, 1.34)), box(0.06, 1.36, 0.44, at=(-1.34, 0, 1.34)), box(0.78, 1.72, 0.40, at=(0.12, 0, 1.33)), box(0.72, 1.72, 0.40, at=(-0.80, 0, 1.33))])
   | mat("car_glass", color=(0.47, 0.64, 0.72), roughness=0.2) | group("car")
-car_wheels = union([cyl(0.4, 0.3, segs=12, axis="y", at=(x, y, 0.4)) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("tyre", color=(0.24, 0.23, 0.26), roughness=0.9) | group("car")
-car_hubs = union([cyl(0.19, 0.34, segs=8, axis="y", at=(x, y, 0.4)) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("hub", color=(0.90, 0.88, 0.84), roughness=0.5) | group("car")
+car_wheels = union([tire(0.4, 0.3, x, y) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("tyre", color=(0.24, 0.23, 0.26), roughness=0.9) | group("car")
+car_hubs = union([hub(0.19, 0.3, x, y) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("hub", color=(0.90, 0.88, 0.84), roughness=0.5) | group("car")
 car_bumper = union([box(0.16, 1.94, 0.18, at=(1.96, 0, 0.5)), box(0.16, 1.94, 0.18, at=(-1.96, 0, 0.5)), box(0.06, 0.7, 0.16, at=(1.95, 0, 0.8))]) | mat("bumper", color=(0.86, 0.84, 0.82), roughness=0.5) | group("car")
 car_lamps = union([cyl(0.15, 0.08, segs=10, axis="x", at=(1.95, 0.66, 0.84)), cyl(0.15, 0.08, segs=10, axis="x", at=(1.95, -0.66, 0.84))]) | mat("lamp", color=(1.0, 0.95, 0.75), roughness=0.3) | group("car")
 
@@ -94,7 +97,7 @@ fish_eye = union([icosphere(0.02, subdiv=1) | move(0.17, 0.062, 0.12), icosphere
 board_deck = union([box(1.06, 0.48, 0.05, at=(0, 0, 0.17)), box(0.2, 0.48, 0.05) | rot(0, -24, 0) | move(0.6, 0, 0.205), box(0.2, 0.48, 0.05) | rot(0, 24, 0) | move(-0.6, 0, 0.205)])
   | mat("deck", color=(0.90, 0.40, 0.45), roughness=0.7) | group("skateboard")
 board_trucks = union([box(0.1, 0.34, 0.07, at=(0.4, 0, 0.115)), box(0.1, 0.34, 0.07, at=(-0.4, 0, 0.115))]) | mat("truck", color=(0.62, 0.63, 0.67), roughness=0.5) | group("skateboard")
-board_wheels = union([cyl(0.075, 0.09, segs=8, axis="y", at=(x, y, 0.075)) for (x, y) in [(0.4, 0.2), (0.4, -0.2), (-0.4, 0.2), (-0.4, -0.2)]]) | mat("wheel", color=(0.98, 0.91, 0.72), roughness=0.6) | group("skateboard")
+board_wheels = union([cyl(0.075, 0.09, segs=18, axis="y", at=(x, y, 0.075)) for (x, y) in [(0.4, 0.2), (0.4, -0.2), (-0.4, 0.2), (-0.4, -0.2)]]) | mat("wheel", color=(0.98, 0.91, 0.72), roughness=0.6) | group("skateboard")
 
 # --- The cat. Standing, facing +X, pivots where things bend ---
 def fur(rx, ry, rz, x, y, z) = sphere(1, segs=22, rings=15) | scale(rx, ry, rz) | move(x, y, z)
@@ -159,11 +162,24 @@ cat_ear_L = cat_ear(1) | group("cat")
 cat_ear_R = cat_ear(-1) | group("cat")
 
 # --- Only ever seen in pictures ---
-squirrel_fur = union([chunk(0.17, 0.13, 0.20, 0, 0, 0.24), chunk(0.13, 0.11, 0.11, 0.09, 0, 0.50), cone(0.035, 0.005, 0.09, segs=5, at=(0.06, 0.07, 0.62)), cone(0.035, 0.005, 0.09, segs=5, at=(0.06, -0.07, 0.62)), chunk(0.10, 0.05, 0.04, 0.10, 0.08, 0.04), chunk(0.10, 0.05, 0.04, 0.10, -0.08, 0.04)])
-  | mat("squirrel", color=(0.76, 0.46, 0.29), roughness=0.95) | group("squirrel")
-squirrel_tail = tube([(-0.12, 0, 0.12), (-0.27, 0, 0.22), (-0.31, 0, 0.42), (-0.25, 0, 0.60), (-0.33, 0, 0.72)], r=0.095) | mat("squirrel_tail", color=(0.85, 0.57, 0.38), roughness=0.95) | group("squirrel")
-squirrel_tum = union([chunk(0.09, 0.09, 0.14, 0.095, 0, 0.22), chunk(0.05, 0.06, 0.045, 0.19, 0, 0.47)]) | mat("squirrel_tum", color=(0.97, 0.88, 0.76), roughness=0.95) | group("squirrel")
-squirrel_eyes = union([icosphere(0.024, subdiv=1) | move(0.185, 0.062, 0.535), icosphere(0.024, subdiv=1) | move(0.185, -0.062, 0.535), icosphere(0.018, subdiv=1) | move(0.242, 0, 0.485)]) | mat("squirrel_eye", color=(0.10, 0.07, 0.06), roughness=0.2) | group("squirrel")
+SQ = (0.76, 0.46, 0.29)
+# Sitting up: a pear of a body, round haunches, paws held up at the chest
+squirrel_fur = union([
+  fur(0.15, 0.12, 0.19, 0, 0, 0.25), fur(0.13, 0.085, 0.12, -0.02, 0.06, 0.13), fur(0.13, 0.085, 0.12, -0.02, -0.06, 0.13),
+  fur(0.115, 0.1, 0.1, 0.08, 0, 0.5), fur(0.065, 0.06, 0.055, 0.165, 0, 0.475),
+  fur(0.035, 0.03, 0.06, 0.07, 0.07, 0.6) | rot(0, 0, 0), fur(0.035, 0.03, 0.06, 0.07, -0.07, 0.6),
+  cone(0.03, 0.003, 0.07, segs=12, at=(0.07, 0.072, 0.67)), cone(0.03, 0.003, 0.07, segs=12, at=(0.07, -0.072, 0.67)),
+  fur(0.1, 0.045, 0.035, 0.1, 0.08, 0.035), fur(0.1, 0.045, 0.035, 0.1, -0.08, 0.035),
+  fur(0.035, 0.028, 0.05, 0.16, 0.045, 0.33), fur(0.035, 0.028, 0.05, 0.16, -0.045, 0.33),
+]) | mat("squirrel", color=SQ, roughness=0.95) | group("squirrel")
+# A big bushy tail, fluffing out towards the tip
+def tail_puff(x, z, r) = fur(r, r * 0.8, r, x, 0, z)
+squirrel_tail = union([
+  tube([(-0.12, 0, 0.12), (-0.27, 0, 0.22), (-0.31, 0, 0.42), (-0.25, 0, 0.60), (-0.33, 0, 0.72)], r=0.085),
+  tail_puff(-0.2, 0.16, 0.1), tail_puff(-0.29, 0.3, 0.115), tail_puff(-0.3, 0.45, 0.125), tail_puff(-0.27, 0.59, 0.13), tail_puff(-0.32, 0.71, 0.115),
+]) | mat("squirrel_tail", color=(0.85, 0.57, 0.38), roughness=0.95) | group("squirrel")
+squirrel_tum = union([fur(0.09, 0.09, 0.14, 0.095, 0, 0.23), fur(0.05, 0.06, 0.045, 0.19, 0, 0.455)]) | mat("squirrel_tum", color=(0.97, 0.88, 0.76), roughness=0.95) | group("squirrel")
+squirrel_eyes = union([sphere(0.024, segs=12, rings=9) | move(0.17, 0.065, 0.53), sphere(0.024, segs=12, rings=9) | move(0.17, -0.065, 0.53), sphere(0.017, segs=12, rings=9) | move(0.232, 0, 0.485)]) | mat("squirrel_eye", color=(0.10, 0.07, 0.06), roughness=0.2) | group("squirrel")
 
 # --- Skateboarding gear. Origin is the pug's head's origin (see head.sculta) ---
 # A proper skate helmet: deep and round, down over the forehead and right round the back,

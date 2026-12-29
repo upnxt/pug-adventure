@@ -174,8 +174,8 @@ export class Shops extends Place {
       }
     }
     for (let z = -5.7; z < 5.2; z++) this.put('wall', -11.8, z, Math.PI / 2);
-    for (let x = -11; x < 12; x++) this.put('hedge', x, 4.98);
-    for (const z of [-5.1, -4.1, -3.1, 2.1, 3.1, 4.1]) this.put('hedge', 11.8, z, Math.PI / 2);
+    this.hedgeRow(-11.56, 11.8 + 0.28, 4.98);
+    for (const z of [-5.1, -4.1, -3.1, 2.1, 3.1, 4.1, 4.98 + 0.28 - 0.56]) this.put('hedge', 11.8, z, Math.PI / 2); // a gap for the road
     for (const [x, z, turn, s] of [[-5.4, -4.9, 1, 0], [1.2, -4.9, 2.2, 0.6], [-8.6, 3.7, 0.4, 0.75], [10.4, 3.5, 2, 0.8]]) {
       if (!s) continue;
       this.put('bush', x, z, turn, s);
