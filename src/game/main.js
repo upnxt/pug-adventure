@@ -64,7 +64,7 @@ const fx = {
   hay: new Particles(120, { color: '#efcd62', size: 0.05, gravity: 4, drag: 2 }),
   mud: new Particles(80, { color: '#6d4a36', size: 0.055, gravity: 9, drag: 0.8 }),
   smoke: new Particles(50, { color: '#8f8a8c', size: 0.1, gravity: -0.5, drag: 1.5 }),
-  confetti: new Particles(300, { color: '#ffffff', size: 0.05, gravity: 1.7, drag: 2.3 }),
+  confetti: new Particles(300, { color: '#ffffff', size: 0.06, gravity: 1.7, drag: 2.3, paper: true }),
   stink: new Particles(70, { color: '#ffffff', size: 0.13, gravity: -0.25, drag: 1.5 }),
   fluff: new Particles(110, { color: '#fffaf0', size: 0.06, gravity: 1.2, drag: 2.6 }),
   honey: new Particles(40, { color: '#f9ac2c', size: 0.05, gravity: 8, drag: 1 }),
@@ -295,8 +295,7 @@ async function perform(trick, learned = false) {
   if (learned) { // something new! Confetti, and a cheer
     sound.play('hooray');
     sound.play('found');
-    for (const color of CONFETTI) fx.confetti.emit(9, pug.position.clone().setY(1.6), new THREE.Vector3(0, 2.2, 0), { wild: 4.5, life: 2.4, color });
-    fx.sparks.emit(26, pug.position.clone().setY(1), new THREE.Vector3(0, 1.6, 0), { wild: 3, life: 0.8 });
+    for (const color of CONFETTI) fx.confetti.emit(12, pug.position.clone().setY(1.6), new THREE.Vector3(0, 2.2, 0), { wild: 4.5, life: 3, color });
   }
 }
 
@@ -310,17 +309,52 @@ async function showOff(kind) {
   if (!scripted) hud.think(learned ? [`trick_${trick}`, 'heart'] : ['heart'], learned ? 3.4 : 2.4);
 }
 
-/** Put down in front of it, and gone in a few bites. */
+/** Little animations that run with the game's clock: fn gets 0 to 1. */
+const tweens = new Set();
+const tween = (seconds, fn) => new Promise((done) => tweens.add({ t: 0, seconds, fn, done }));
+function runTweens(dt) {
+  for (const tw of tweens) {
+    tw.t = Math.min(tw.seconds, tw.t + dt);
+    tw.fn(tw.t / tw.seconds);
+    if (tw.t >= tw.seconds) {
+      tweens.delete(tw);
+      tw.done();
+    }
+  }
+}
+
+/** Where the backpack is, out in the world: the point under it on screen, about head height. */
+function fromBackpack() {
+  const { left, top, width, height } = document.getElementById('pack-button').getBoundingClientRect();
+  aim(left + width / 2, top + height / 2);
+  const out = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.3), new THREE.Vector3());
+  return out ?? pug.position.clone().add(new THREE.Vector3(1.2, 1.3, 1.2));
+}
+
+/** Tossed out of the backpack to land in front of it, with a little bounce, and gone in a few bites. */
 async function eatSnack(kind) {
   const food = kit.getObjectByName(kind).clone();
   for (const part of food.children) if (/_bite\d$/.test(part.name)) part.visible = /_bite0$/.test(part.name);
   const size = kind === 'steak' ? 1.15 : 1.35;
   food.scale.setScalar(size);
-  const at = pug.localToWorld(new THREE.Vector3(0.62, 0, 0));
-  food.position.set(at.x, place.surfaceAt(at.x, at.z) + 0.02, at.z);
+  const at = pug.localToWorld(new THREE.Vector3(0.62, 0, 0)), ground = place.surfaceAt(at.x, at.z) + 0.02;
+  const from = fromBackpack(), spin = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2);
   food.rotation.y = pug.rotation.y + Math.PI / 2;
+  food.position.copy(from);
   scene.add(food);
-  sound.play('plop', { volume: 0.5 });
+  sound.play('pop', { pitch: 1.3 });
+  const high = Math.max(from.y, ground) + 1.1;
+  await tween(0.7, (u) => {
+    food.position.set(THREE.MathUtils.lerp(from.x, at.x, u), (1 - u) * (1 - u) * from.y + 2 * u * (1 - u) * high + u * u * ground, THREE.MathUtils.lerp(from.z, at.z, u));
+    food.rotation.x = spin * Math.PI * (1 - u) * 0.9;
+  });
+  sound.play('plop', { volume: 0.6 });
+  fx.dust.emit(5, food.position.clone().setY(ground + 0.05), new THREE.Vector3(0, 0.4, 0), { wild: 0.6, life: 0.4 });
+  await tween(0.4, (u) => {
+    food.position.y = ground + 0.12 * Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u); // boing, boing
+    food.rotation.x = 0;
+  });
+  food.position.y = ground;
   await pug.perform('eat', {
     onProgress: (t) => (kind === 'steak' ? place.eat(food, t, { crumbs: ['#994a33', '#e57a73'] }) : food.scale.setScalar(Math.max(0.001, size * (1 - t * 1.4)))),
   });
@@ -811,6 +845,7 @@ function frame(dt) {
   if (!place.lifted) pug.position.y = place.heightAt(pug.position.x, pug.position.z);
   squirrel.update(dt, story.place === 'yard');
   treats.update(dt);
+  runTweens(dt);
   if (planes.isGolden && planes.t !== null && Math.random() < 0.7) fx.sparks.emit(1, planes.model.position, new THREE.Vector3(0, -0.3, 0), { wild: 1.2, life: 1 });
   trails.update(dt);
   for (const f of Object.values(fx)) f.update(dt);
