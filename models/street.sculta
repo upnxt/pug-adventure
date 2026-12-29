@@ -97,26 +97,64 @@ board_trucks = union([box(0.1, 0.34, 0.07, at=(0.4, 0, 0.115)), box(0.1, 0.34, 0
 board_wheels = union([cyl(0.075, 0.09, segs=8, axis="y", at=(x, y, 0.075)) for (x, y) in [(0.4, 0.2), (0.4, -0.2), (-0.4, 0.2), (-0.4, -0.2)]]) | mat("wheel", color=(0.98, 0.91, 0.72), roughness=0.6) | group("skateboard")
 
 # --- The cat. Standing, facing +X, pivots where things bend ---
-cat_body = union([chunk(0.34, 0.165, 0.165, -0.02, 0, 0.40), chunk(0.17, 0.15, 0.17, 0.20, 0, 0.42)]) | mat("cat", color=(0.50, 0.54, 0.62), roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
-cat_bib = chunk(0.085, 0.10, 0.12, 0.315, 0, 0.385) | mat("cat_pale", color=(0.95, 0.93, 0.90), roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
+def fur(rx, ry, rz, x, y, z) = sphere(1, segs=22, rings=15) | scale(rx, ry, rz) | move(x, y, z)
+CAT = (0.50, 0.54, 0.62)
+CAT_DARK = (0.37, 0.40, 0.48)
+CAT_PALE = (0.95, 0.93, 0.90)
+# Deep in the chest, a dip at the waist, round in the haunches. `g` grows it all a little
+def cat_shape(g) = union([
+  fur(0.19 + g, 0.145 + g, 0.165 + g, 0.17, 0, 0.42),
+  fur(0.25 + g, 0.125 + g, 0.135 + g, -0.02, 0, 0.42),
+  fur(0.165 + g, 0.15 + g, 0.165 + g, -0.2, 0, 0.42),
+  fur(0.12 + g, 0.06 + g, 0.13 + g, -0.215, 0.095, 0.37), fur(0.12 + g, 0.06 + g, 0.13 + g, -0.215, -0.095, 0.37),
+  fur(0.07 + g, 0.04 + g, 0.09 + g, 0.2, 0.09, 0.37), fur(0.07 + g, 0.04 + g, 0.09 + g, 0.2, -0.09, 0.37),
+  fur(0.11 + g, 0.105 + g, 0.12 + g, 0.29, 0, 0.5),
+])
+cat_body = cat_shape(0) | mat("cat", color=CAT, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
+cat_bib = union([fur(0.085, 0.1, 0.13, 0.31, 0, 0.42), fur(0.13, 0.08, 0.05, 0.08, 0, 0.29)]) | mat("cat_pale", color=CAT_PALE, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
 # Stripes are slices of a skin a hair thicker than the body, so they lie flat in the fur
-def cat_band(x, w) = extrude2d([(x - w, 0.60), (x + w, 0.60), (x + w * 0.15, 0.36), (x - w * 0.15, 0.36)], -0.3, 0.3) | rot(90, 0, 0)
-cat_stripes = chunk(0.346, 0.171, 0.171, -0.02, 0, 0.40) | intersect(union([cat_band(-0.23, 0.034), cat_band(-0.12, 0.038), cat_band(-0.01, 0.034)])) | mat("cat_dark", color=(0.37, 0.40, 0.48), roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
-def cat_leg(x, y) = union([cone(0.05, 0.062, 0.3, segs=7, at=(x, y, 0.19)), chunk(0.068, 0.056, 0.042, x + 0.02, y, 0.042)]) | mat("cat", color=(0.50, 0.54, 0.62), roughness=0.95) | pivot((x, y, 0.33))
-cat_leg_FL = cat_leg(0.20, 0.085) | group("cat")
-cat_leg_FR = cat_leg(0.20, -0.085) | group("cat")
-cat_leg_BL = cat_leg(-0.24, 0.085) | group("cat")
-cat_leg_BR = cat_leg(-0.24, -0.085) | group("cat")
-cat_tail = tube([(-0.30, 0, 0.44), (-0.42, 0, 0.47), (-0.52, 0.01, 0.56), (-0.56, 0.02, 0.69), (-0.53, 0.03, 0.81)], r=0.042) | mat("cat_dark", color=(0.37, 0.40, 0.48), roughness=0.95) | pivot((-0.30, 0, 0.44)) | group("cat")
-cat_head = union([chunk(0.165, 0.20, 0.165, 0.37, 0, 0.63), chunk(0.09, 0.075, 0.07, 0.40, 0.11, 0.57), chunk(0.09, 0.075, 0.07, 0.40, -0.11, 0.57)]) | mat("cat", color=(0.50, 0.54, 0.62), roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
-cat_muzzle = union([chunk(0.06, 0.06, 0.048, 0.52, 0.035, 0.578), chunk(0.06, 0.06, 0.048, 0.52, -0.035, 0.578)]) | mat("cat_pale", color=(0.95, 0.93, 0.90), roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
-cat_nose = icosphere(0.02, subdiv=1) | move(0.578, 0, 0.608) | mat("cat_nose", color=(0.90, 0.55, 0.56), roughness=0.5) | pivot((0.28, 0, 0.52)) | group("cat")
+def cat_band(x, w) = extrude2d([(x - w, 0.64), (x + w, 0.64), (x + w * 0.2, 0.34), (x - w * 0.2, 0.34)], -0.3, 0.3) | rot(90, 0, 0)
+cat_stripes = cat_shape(0.006) | intersect(union([cat_band(-0.27, 0.03), cat_band(-0.17, 0.034), cat_band(-0.07, 0.032), cat_band(0.03, 0.028)])) | mat("cat_dark", color=CAT_DARK, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
+# Slim legs, the back ones bent at the hock, on neat white paws
+def cat_leg(x, y, back) = union([
+  tube([(x, y, 0.36), (x - 0.03 * back + 0.008, y, 0.2), (x + 0.006, y, 0.06)], r=0.04) | mat("cat", color=CAT, roughness=0.95),
+  fur(0.06, 0.044, 0.034, x + 0.03, y, 0.034) | mat("cat_pale", color=CAT_PALE, roughness=0.95),
+]) | pivot((x, y, 0.33))
+cat_leg_FL = cat_leg(0.20, 0.085, 0) | group("cat")
+cat_leg_FR = cat_leg(0.20, -0.085, 0) | group("cat")
+cat_leg_BL = cat_leg(-0.22, 0.09, 1) | group("cat")
+cat_leg_BR = cat_leg(-0.22, -0.09, 1) | group("cat")
+# A thick tail curling over at the tip, with dark rings
+def tail_path(r) = tube([(-0.32, 0, 0.45), (-0.44, 0, 0.49), (-0.53, 0.01, 0.59), (-0.57, 0.02, 0.71), (-0.54, 0.03, 0.82), (-0.47, 0.03, 0.86)], r=r)
+def tail_ring(z) = box(0.5, 0.5, 0.035, at=(-0.5, 0, z))
+cat_tail = union([
+  tail_path(0.046) | mat("cat", color=CAT, roughness=0.95),
+  tail_path(0.05) | intersect(union([tail_ring(0.56), tail_ring(0.66), tail_ring(0.76)])) | mat("cat_dark", color=CAT_DARK, roughness=0.95),
+  fur(0.046, 0.046, 0.046, -0.47, 0.03, 0.86) | mat("cat_dark", color=CAT_DARK, roughness=0.95),
+]) | pivot((-0.30, 0, 0.44)) | group("cat")
+# Round, with fluffy cheeks and a tabby M on the brow
+cat_head = union([
+  fur(0.155, 0.17, 0.145, 0.38, 0, 0.655),
+  fur(0.095, 0.08, 0.075, 0.41, 0.105, 0.585), fur(0.095, 0.08, 0.075, 0.41, -0.105, 0.585),
+  union([fur(0.012, 0.012, 0.045, 0.522, 0.035 * k, 0.745 - 0.012 * abs(k)) for k in range(-1, 2)]) | mat("cat_dark", color=CAT_DARK, roughness=0.95),
+]) | mat("cat", color=CAT, roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
+def whisker(s, k) = tube([(0.54, s * 0.05, 0.585 + 0.008 * k), (0.57, s * 0.2, 0.6 + 0.03 * k)], r=0.0045)
+cat_muzzle = union([
+  fur(0.05, 0.052, 0.042, 0.522, 0.032, 0.58), fur(0.05, 0.052, 0.042, 0.522, -0.032, 0.58),
+  fur(0.035, 0.04, 0.025, 0.505, 0, 0.545),
+  union([whisker(1, k) for k in range(-1, 2)]), union([whisker(-1, k) for k in range(-1, 2)]),
+]) | mat("cat_pale", color=CAT_PALE, roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
+cat_nose = fur(0.016, 0.022, 0.013, 0.566, 0, 0.607) | mat("cat_nose", color=(0.90, 0.55, 0.56), roughness=0.5) | pivot((0.28, 0, 0.52)) | group("cat")
 cat_eyes = union([sphere(0.047, segs=16, rings=12) | move(0.494, 0.083, 0.662), sphere(0.047, segs=16, rings=12) | move(0.494, -0.083, 0.662)]) | mat("cat_eye", color=(0.93, 0.80, 0.34), roughness=0.1) | pivot((0.28, 0, 0.52)) | group("cat")
 cat_pupils = union([chunk(0.013, 0.024, 0.034, 0.5365, 0.088, 0.658), chunk(0.013, 0.024, 0.034, 0.5365, -0.088, 0.658)]) | mat("cat_pupil", color=(0.08, 0.07, 0.08), roughness=0.1) | pivot((0.28, 0, 0.52)) | group("cat")
 # Flat heavy lids, tipped in: deeply unimpressed
 def cat_lid(s) = sphere(0.052, segs=12, rings=8) | cut(box(0.2, 0.2, 0.2) | rot(s * 20, 0, 0) | move(0, 0, -0.092)) | move(0.494, s * 0.083, 0.662)
-cat_lids = union([cat_lid(1), cat_lid(-1)]) | mat("cat_dark", color=(0.37, 0.40, 0.48), roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
-def cat_ear(s) = cone(0.085, 0.012, 0.13, segs=5) | rot(s * -16, -6, 0) | move(0.355, s * 0.125, 0.83) | mat("cat", color=(0.50, 0.54, 0.62), roughness=0.95) | pivot((0.355, s * 0.11, 0.76))
+cat_lids = union([cat_lid(1), cat_lid(-1)]) | mat("cat_dark", color=CAT_DARK, roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
+# Neat pointed ears, pink inside
+def cat_ear(s) = union([
+  cone(0.068, 0.008, 0.12, segs=10) | scale(1, 1, 1) | mat("cat", color=CAT, roughness=0.95),
+  cone(0.04, 0.004, 0.08, segs=10) | move(0.022, 0, 0.0) | mat("cat_inner", color=(0.93, 0.66, 0.66), roughness=0.9),
+]) | rot(s * -14, -8, 0) | move(0.37, s * 0.1, 0.84) | pivot((0.36, s * 0.09, 0.78))
 cat_ear_L = cat_ear(1) | group("cat")
 cat_ear_R = cat_ear(-1) | group("cat")
 
