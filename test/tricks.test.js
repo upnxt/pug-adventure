@@ -9,14 +9,15 @@ const pat = (tricks, times, from = 0) => {
   return got;
 };
 
-test('five pats for a trick: sit first, then a paw', () => {
+test('five pats for a trick, and any trick can come first', () => {
   const t = new Tricks(() => 0);
   for (let i = 0; i < TAPS - 1; i++) assert.equal(t.tap(i * 0.3), null);
-  assert.equal(t.tap(2), 'sit');
-  assert.equal(pat(t, 5, 3), 'paw');
+  assert.ok(TRICKS.includes(t.tap(2)));
+  const firsts = new Set(TRICKS.map((_, k) => pat(new Tricks(() => (k + 0.5) / TRICKS.length), 5)));
+  assert.equal(firsts.size, TRICKS.length);
 });
 
-test('after that, any trick, but never the same twice running', () => {
+test('never the same trick twice running', () => {
   let r = 0;
   const t = new Tricks(() => (r = (r + 0.37) % 1));
   let last = pat(t, 10);
