@@ -211,6 +211,28 @@ export class Pug extends THREE.Group {
     return new Promise((done) => this.queue.push({ name, t: 0, strength, onProgress, done }));
   }
 
+  /**
+   * Turn on the spot to face this way (an angle, as rotation.y), whatever it's doing,
+   * with little steps. Resolves once it's round.
+   */
+  faceTo(angle) {
+    this.turnDone?.();
+    this.turnTo = angle;
+    return new Promise((done) => { this.turnDone = done; });
+  }
+
+  #turn(dt) {
+    if (this.turnTo == null) return;
+    const off = THREE.MathUtils.euclideanModulo(this.turnTo - this.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+    this.rotation.y += off * (1 - Math.exp(-8 * dt));
+    if (Math.abs(off) > 0.15) this.speed = Math.max(this.speed, 0.3); // shuffling round
+    if (Math.abs(off) < 0.03) {
+      this.turnTo = null;
+      this.turnDone?.();
+      this.turnDone = null;
+    }
+  }
+
   /** Held part way through something from ACTIONS, for a picture of it. pose(null) lets go. */
   pose(name, t = 0) {
     this.action = name ? { name, t } : null;
@@ -290,6 +312,7 @@ export class Pug extends THREE.Group {
     dt = Math.min(dt, 0.05);
     this.time += dt;
     this.#think(dt);
+    this.#turn(dt);
 
     const target = this.busy ? 0 : this.wantSpeed;
     this.speed = THREE.MathUtils.damp(this.speed, target, 9, dt);

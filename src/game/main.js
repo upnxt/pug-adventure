@@ -288,9 +288,8 @@ async function perform(trick, learned = false) {
   // Turned a little to one side of whoever's watching, so a lifted paw isn't hidden behind its chest
   // (a paw held out reads best from one side, a paw waved up high from the other)
   if (!eyes.on) {
-    const toward = Math.atan2(VIEW.x, VIEW.z) + (trick === 'wave' ? 0.6 : -0.6);
-    const look = { x: pug.position.x + Math.sin(toward), z: pug.position.z + Math.cos(toward) };
-    await Promise.race([walker.face(look), new Promise((ok) => setTimeout(ok, 1200))]);
+    const toward = Math.atan2(VIEW.x, VIEW.z) + (trick === 'wave' ? 0.4 : -0.4);
+    await Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
   }
   await pug.perform(trick);
   if (learned) { // something new! Confetti, and a cheer
