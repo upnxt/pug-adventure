@@ -15,11 +15,12 @@ const TABLE = { x: -4.4, z: 1.2 };
 const PUDDLE = { x: -3.2, z: 2.1 };
 const BUBBLES = 16;
 
-const DELI = { x: 7.6, z: -4.0 }; // its counter, out front
+const DELI = { x: -8.2, z: -4.0 }; // its counter, out front of the first shop
 
 const THINGS = {
-  flour: { at: [-6.1, -4.75], turn: TO_SQUARE, solid: 0.55, reach: 1.3, tap: [0.8, 0.5] },
-  croissant: { at: [-10.0, -4.5], turn: 0.6, solid: 0.3, reach: 1.1, tap: [0.65, 0.5] },
+  // The bakery's at the far end
+  flour: { at: [6.3, -4.75], turn: TO_SQUARE, solid: 0.55, reach: 1.3, tap: [0.8, 0.5] },
+  croissant: { at: [9.9, -4.5], turn: 0.6, solid: 0.3, reach: 1.1, tap: [0.65, 0.5] },
   wool: { at: [-0.6, -4.5], solid: 0.5, reach: 1.15, stand: { x: -1.5, z: -3.75 }, tap: [0.85, 0.45] },
   bubbles: { model: 'bubbler', at: [4.2, -4.3], turn: -0.9, solid: 0.42, reach: 1.2, stand: { x: 5.3, z: -3.75 }, via: { x: 5.1, z: -0.6 }, tap: [0.75, 0.6] },
   spice: { at: [0.9, 3.0], turn: 2.4, solid: 0.75, reach: 1.4, stand: { x: -0.4, z: 2.45 }, tap: [0.95, 0.4] },
@@ -45,13 +46,14 @@ const GROWN_UPS = {
   facing: [[-5.95, 1.2], [-7.05, 2.3]],
   mood: 'talk', friendly: true,
 };
-// Feeding the pigeons, and a soft spot for pugs
+// Feeding the pigeons, with a soft spot for pugs. Mostly
 const GRANDMA = {
   people: ['grandma'],
-  zone: { x: 4.1, z: 2.6, r: 2.2 },
+  zone: { x: 4.1, z: 2.6, r: 2.6 },
   spots: [[2.45, 2.2]],
   facing: [[3.6, 1.6]],
-  mood: 'feed', friendly: true,
+  mood: 'feed', friendly: true, // until you scare her pigeons off. Not as fast as she was, but that cane is serious
+  sees: 3, run: 1.45, gasp: 1.4, puffed: 6, // time to get the pug moving
 };
 // Everyone's welcome at the deli, but hands off the sausages
 const DELI_MAN = {
@@ -82,7 +84,7 @@ export class Shops extends Place {
     this.#ground();
     this.#row();
     this.addThings(THINGS);
-    this.put('stool', -10.0, -4.5);
+    this.put('stool', 9.9, -4.5);
     this.things.croissant.object.position.y = 0.44;
     this.jar = this.put('honey', TABLE.x, TABLE.z, -0.7);
     this.jar.position.y = 1.045;
@@ -110,7 +112,7 @@ export class Shops extends Place {
     const never = () => {};
     this.kids = new Crowd(kit, this, game, never, { ...KIDS, toy: (kid) => this.#bubbleFor(kid) });
     this.grownUps = new Crowd(kit, this, game, never, GROWN_UPS);
-    this.grandma = new Crowd(kit, this, game, never, GRANDMA);
+    this.grandma = new Crowd(kit, this, game, (who) => this.#scolded(who), { ...GRANDMA, angry: () => this.flown > 2.2 });
     this.deli = new Crowd(kit, this, game, (who) => this.#caughtWithIt(who), { ...DELI_MAN, angry: () => Boolean(this.stolen) });
     this.crowds = [this.kids, this.grownUps, this.grandma, this.deli];
     this.add(...this.crowds);
@@ -155,10 +157,10 @@ export class Shops extends Place {
 
   #row() {
     const shops = [
-      [-8.2, 'croissant', 1.9, { shop: '#f7deae', shop_trim: '#cc7350', awning: '#e56b66' }],
+      [-8.2, 'sausage', 1.9, { shop: '#f3cdb4', shop_trim: '#8f5a48', awning: '#c96a4f' }], // the deli
       [-2.8, 'yarn', 1.25, { shop: '#e3c9dd', shop_trim: '#93688f', awning: '#b487b0' }],
       [2.6, 'rocket', 1.15, { shop: '#bddbe2', shop_trim: '#4f8291', awning: '#5f9fb3' }],
-      [8.0, 'sausage', 1.9, { shop: '#f3cdb4', shop_trim: '#8f5a48', awning: '#c96a4f' }],
+      [8.0, 'croissant', 1.9, { shop: '#f7deae', shop_trim: '#cc7350', awning: '#e56b66' }], // the bakery
     ];
     for (const [x, sign, size, colors] of shops) {
       repaint(this.put('store', x, FRONT, TO_SQUARE), colors);
@@ -215,6 +217,7 @@ export class Shops extends Place {
     if (this.flown > 0) return;
     this.flown = 13;
     this.game.sound.play('wings');
+    this.grandma.startle(); // my birds!
     for (const p of this.flock) {
       const a = p.i * 1.35 + 0.4;
       p.gone.set(Math.cos(a) * 7, 6.5 + p.i * 0.5, -6 - Math.sin(a) * 3);
@@ -225,6 +228,11 @@ export class Shops extends Place {
     const { pug } = this.game;
     const { x, z } = this.things.pigeon;
     this.flown = Math.max(0, this.flown - dt);
+    // They stay away while she's after the pug, and come back once she's given up
+    const [gran] = this.grandma.all, cross = ['gasp', 'chase', 'puffed', 'cheer'].includes(gran.state);
+    if (this.flown > 0 && cross) this.flown = Math.max(this.flown, 2.3);
+    if (this.flown > 0 && this.granCross && !cross) this.flown = Math.min(this.flown, 2.3); // she's calmed down: back they come
+    this.granCross = cross;
     if (Math.hypot(pug.position.x - x, pug.position.z - z) < 1.75) this.#scatter();
     // A murmur now and then, while nobody is bothering them
     this.murmur = (this.murmur ?? 3) - dt;
@@ -628,6 +636,15 @@ export class Shops extends Place {
         man.cheer(0.6);
       },
     });
+  }
+
+  /** Caught by grandma: a good telling-off, and that's all. */
+  #scolded() {
+    const { pug, hud, sound, walker } = this.game;
+    walker.stop();
+    sound.play('boing', { pitch: 0.6 });
+    hud.think(['grandma', 'no', 'pigeon'], 2.4);
+    pug.perform('flinch');
   }
 
   /** Caught: he has it back, and a word about manners. Nothing else changes. */

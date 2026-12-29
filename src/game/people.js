@@ -108,8 +108,8 @@ export class Person extends Animal {
  *   sees     how near the pug gets before they notice
  *   run      how fast they chase. The pug does 2.5
  *   gasp, puffed, rest   seconds of surprise, of running, and of getting their breath back
- *   friendly  never chase: wave the pug over instead, for a pet (see petMe)
- *   angry     () => true when they'd chase. Always, if not given
+ *   friendly  wave the pug over for a pet instead (see petMe), unless they're angry
+ *   angry     () => true when they'd chase. If not given: always, unless friendly
  *
  * Each is in state 'busy', 'gasp', 'chase', 'puffed' or 'cheer'.
  */
@@ -264,14 +264,13 @@ export class Crowd extends THREE.Group {
           who.turn(at.x - who.position.x, at.z - who.position.z, dt);
         } else if (this.facing) this.#stand(who, i, dt);
         else this.#play(who, dt);
-        if (this.friendly) this.#wave(who, near);
-        else if (fair && near < this.sees && this.#inReach(at) && (this.angry?.() ?? true)) {
+        if (fair && near < this.sees && this.#inReach(at) && this.#mad) {
           this.#become(who, 'gasp');
           this.#spotted(who);
-        }
+        } else if (this.friendly) this.#wave(who, near);
       } else if (who.state === 'gasp') {
         who.turn(at.x - who.position.x, at.z - who.position.z, dt);
-        if (who.since > this.gasp) this.#become(who, this.friendly || !(this.angry?.() ?? true) ? 'busy' : 'chase');
+        if (who.since > this.gasp) this.#become(who, this.#mad ? 'chase' : 'busy');
       } else if (who.state === 'chase') {
         if (!fair || who.since > this.puffed || (!this.#inReach(at) && who.since > 1)) {
           this.#become(who, scripted ? 'busy' : 'puffed');
@@ -302,6 +301,10 @@ export class Crowd extends THREE.Group {
       }
       a.update(dt);
     }
+  }
+
+  get #mad() {
+    return this.angry ? this.angry() : !this.friendly;
   }
 
   /** Here, puggy! Arms up when it first comes near. */
