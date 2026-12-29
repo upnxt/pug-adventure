@@ -8,6 +8,8 @@ import { Place, matte, repaint } from './place.js';
 // the right. It's dark, and everyone the pug has met is hiding in it.
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 const TO_FRONT = -Math.PI / 2; // turns a model's front from +X to +Z
+const TAIL_TURN = 0.25; // out from behind the curtain, along the wall so it's seen side on
+const WOOL_Y = 0.45; // just high enough to peek over the sofa
 const DOOR = { x: -9.3, z: 1.2 };
 const CAKE = { x: 2.1, z: 1.5 };
 const TABLE = { x: 7.9, z: 0.5 };
@@ -161,14 +163,22 @@ export class Home extends Place {
 
   /** Bits that stick out: a tail, some wool, and somebody who can't wait. */
   #giveaways() {
+    // The big dog's tail, out from behind the curtain: fluffy, tapering, white at the tip
     this.tail = new THREE.Group();
-    const tail = this.kit.getObjectByName('big_tail').clone();
-    tail.position.set(0, 0, 0);
-    this.tail.add(tail);
-    this.tail.position.set(-1.35, 0.95, -4.75);
-    this.tail.rotation.y = -2.5;
-    this.wool = this.put('sheep', 2.2, -4.75, TO_FRONT);
-    this.wool.position.y = 0.16;
+    const fur = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true });
+    const brown = fur('#bd784a'), white = fur('#f4eee4'), puff = new THREE.SphereGeometry(1, 16, 12);
+    for (let k = 0; k <= 11; k++) {
+      const t = k / 11, bit = new THREE.Mesh(puff, t > 0.82 ? white : brown);
+      bit.position.set(0.85 * t, 0.15 * t + 0.4 * t * t, 0);
+      bit.scale.setScalar(0.125 - 0.04 * t + (t > 0.82 ? 0.015 : 0));
+      bit.castShadow = true;
+      this.tail.add(bit);
+    }
+    this.tail.position.set(-1.45, 0.5, -4.72);
+    this.tail.rotation.y = TAIL_TURN;
+    // The sheep, sideways behind the sofa: a woolly back and two eyes over the top
+    this.wool = this.put('sheep', 1.9, -4.78, 0, 0.9);
+    this.wool.position.y = WOOL_Y;
     this.chick = this.put('duckling', TABLE.x, TABLE.z, CHICK.turn, 1.2);
     this.add(this.tail);
   }
@@ -627,8 +637,8 @@ export class Home extends Place {
 
     // Whoever isn't hiding very well
     const still = this.shy?.who === 'frozen';
-    this.tail.rotation.y = -2.5 + (still ? 0 : 0.35 * Math.sin(time * 6) * (0.4 + 0.6 * Math.max(0, Math.sin(time * 0.8))));
-    this.wool.position.y = 0.16 + (this.shy?.who === 'sheep' ? 0.1 * Math.abs(Math.sin(time * 16)) : 0.015 * Math.sin(time * 2));
+    this.tail.rotation.y = TAIL_TURN + (still ? 0 : 0.4 * Math.sin(time * 6) * (0.4 + 0.6 * Math.max(0, Math.sin(time * 0.8))));
+    this.wool.position.y = WOOL_Y + (this.shy?.who === 'sheep' ? 0.1 * Math.abs(Math.sin(time * 16)) : 0.015 * Math.sin(time * 2));
     const { x, z } = pug.position, near = Math.hypot(x - this.chick.position.x, z - this.chick.position.z) < 2;
     const peep = near && this.shy?.who !== 'mallard' ? 0 : smoothstep(Math.sin(time * 0.9), -0.2, 0.3);
     this.chickOut = damp(this.chickOut ?? 0, peep, 7, dt);
