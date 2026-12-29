@@ -20,6 +20,8 @@ export const PEOPLE = {
   mina: kid('kid_hair_pony', '#b87a52', '#231a1c', '#f08ab0', '#5a6fb5', '#fbf3e2', '#cf7360'),
   ana: grown(['grown_hair_long'], '#c98d63', '#3a2420', '#e07a5f', '#3d4f75', '#f2cc8f'),
   sam: grown(['grown_hair_short', 'grown_beard'], '#f0c19c', '#8a4b2a', '#5f9c84', '#6b5b4e', '#3b2c2a'),
+  // Behind the deli counter, in his whites, keeping an eye on the sausages
+  deli: grown(['grown_hair_short', 'grown_beard'], '#d9a27a', '#2f2724', '#f4f1ea', '#5a5f6e', '#3b2c2a'),
   // The pug's own person. You never see more than the boots until the very end
   you: grown(['grown_hair_short'], '#dca67e', '#5a3a2a', '#f0b64a', '#3f6f7d', '#e8685f'),
   grandma: { model: 'gran', only: [], keep: [], paint: { who_skin: '#f2c9ab', who_top: '#f4ead2', who_shoe: '#6b4a42' } },
@@ -46,6 +48,12 @@ export class Person extends Animal {
     this.updateMatrixWorld(true);
     this.cane = part('cane');
     this.arms[1].attach(this.cane);
+  }
+
+  /** Arms up for a bit. */
+  cheer(seconds) {
+    this.joyful = seconds;
+    this.want.joy = 1;
   }
 
   update(dt) {
@@ -100,13 +108,15 @@ export class Person extends Animal {
  *   sees     how near the pug gets before they notice
  *   run      how fast they chase. The pug does 2.5
  *   gasp, puffed, rest   seconds of surprise, of running, and of getting their breath back
+ *   friendly  never chase: wave the pug over instead, for a pet (see petMe)
+ *   angry     () => true when they'd chase. Always, if not given
  *
  * Each is in state 'busy', 'gasp', 'chase', 'puffed' or 'cheer'.
  */
 export class Crowd extends THREE.Group {
   constructor(kit, place, game, caught, { people, ...rest }) {
     super();
-    Object.assign(this, { place, game, caught, sees: 2.9, run: 2.15, gasp: 0.7, puffed: 5.5, rest: 3.5, mood: null, facing: null, toy: null }, rest);
+    Object.assign(this, { place, game, caught, sees: 2.9, run: 2.15, gasp: 0.7, puffed: 5.5, rest: 3.5, mood: null, facing: null, toy: null, friendly: false, angry: null }, rest);
     this.all = people.map((name, i) => {
       const who = new Person(kit, PEOPLE[name]);
       who.name = name;
@@ -126,6 +136,7 @@ export class Crowd extends THREE.Group {
       who.rotation.y = this.facing ? Math.atan2(-(this.facing[i][1] - z), this.facing[i][0] - x) : i * 2;
       this.#become(who, 'busy');
       who.wait = 0.5 + i;
+      who.petting = who.waved = false;
     });
   }
 
@@ -145,7 +156,7 @@ export class Crowd extends THREE.Group {
     who.path = [];
     who.going = null;
     who.look = who.joyful = 0;
-    Object.assign(who.want, { run: state === 'chase' ? 1 : 0, joy: state === 'gasp' || state === 'cheer' ? 1 : 0, puffed: state === 'puffed' ? 1 : 0, walk: 0, talk: 0, feed: 0 });
+    Object.assign(who.want, { run: state === 'chase' ? 1 : 0, joy: state === 'gasp' || state === 'cheer' ? 1 : 0, puffed: state === 'puffed' ? 1 : 0, walk: 0, talk: 0, feed: 0, pet: 0 });
   }
 
   #say(who, name, { volume = 1, pitch = 1 } = {}) {
@@ -244,15 +255,23 @@ export class Crowd extends THREE.Group {
       if (who.joyful > 0 && (who.joyful -= dt) <= 0 && who.state === 'busy') who.want.joy = 0;
       const near = Math.hypot(at.x - who.position.x, at.z - who.position.z);
       if (who.state === 'busy') {
-        if (this.facing) this.#stand(who, i, dt);
+        // Being petted, or a pug on its way over for one: stay put and look at it
+        const still = who.petting || this.game.heading === who.name;
+        who.want.pet = who.petting ? 1 : 0;
+        if (still) {
+          who.want.walk = 0;
+          if (this.mood) who.want[this.mood] = 0;
+          who.turn(at.x - who.position.x, at.z - who.position.z, dt);
+        } else if (this.facing) this.#stand(who, i, dt);
         else this.#play(who, dt);
-        if (fair && near < this.sees && this.#inReach(at)) {
+        if (this.friendly) this.#wave(who, near);
+        else if (fair && near < this.sees && this.#inReach(at) && (this.angry?.() ?? true)) {
           this.#become(who, 'gasp');
           this.#spotted(who);
         }
       } else if (who.state === 'gasp') {
         who.turn(at.x - who.position.x, at.z - who.position.z, dt);
-        if (who.since > this.gasp) this.#become(who, 'chase');
+        if (who.since > this.gasp) this.#become(who, this.friendly || !(this.angry?.() ?? true) ? 'busy' : 'chase');
       } else if (who.state === 'chase') {
         if (!fair || who.since > this.puffed || (!this.#inReach(at) && who.since > 1)) {
           this.#become(who, scripted ? 'busy' : 'puffed');
@@ -283,6 +302,15 @@ export class Crowd extends THREE.Group {
       }
       a.update(dt);
     }
+  }
+
+  /** Here, puggy! Arms up when it first comes near. */
+  #wave(who, near) {
+    if (near > this.sees + 2) who.waved = false;
+    if (who.waved || who.petting || near > this.sees + 0.6) return;
+    who.waved = true;
+    who.cheer(1.1);
+    this.#say(who, 'boing', { volume: 0.4, pitch: who.grownUp ? 1.1 : 1.6 });
   }
 
   #got(who) {
@@ -319,7 +347,7 @@ export class Fans extends THREE.Group {
   reset() {
     for (const who of this.all) {
       who.waved = who.petting = false;
-      who.want.pet = who.want.joy = 0;
+      who.want.pet = who.want.joy = who.joyful = 0;
     }
   }
 
@@ -333,18 +361,48 @@ export class Fans extends THREE.Group {
       // Here, puggy! Arms up when it first comes near, and a little hop now and then anyway
       if (!who.petting && near < 3.6 && !who.waved) {
         who.waved = true;
-        who.joy = 1.1;
+        who.joyful = 1.1;
         this.game.sound.play('boing', { pitch: 1.6, volume: 0.4 * this.place.loudness(p.x, p.z) });
       }
       if (near > 5) who.waved = false;
       if ((who.wait -= dt) <= 0) {
         who.wait = 4 + Math.random() * 4;
-        if (!who.petting) who.joy = 0.6;
+        if (!who.petting) who.joyful = 0.6;
       }
-      who.joy = Math.max(0, (who.joy ?? 0) - dt);
-      who.want.joy = who.joy > 0 && !who.petting ? 1 : 0;
+      who.joyful = Math.max(0, (who.joyful ?? 0) - dt);
+      who.want.joy = who.joyful > 0 && !who.petting ? 1 : 0;
       who.update(dt);
     }
+  }
+}
+
+/**
+ * Pugs love attention: down it goes in front of `who`, for a good long pat. The
+ * first time each, a biscuit too, and a cheer once `everyone` here has had a go.
+ */
+export async function petMe(game, who, everyone) {
+  const { pug, sound, fx, hud, story, popTreat, celebrate, faceYou } = game;
+  // Face to you, side on to them, so both are seen
+  const side = Math.sign((who.position.x - pug.position.x) || 1);
+  await faceYou(side * 0.9);
+  who.petting = true;
+  sound.play('love');
+  hud.think([who.name, 'heart', 'pug'], 2.4);
+  pug.excite(0.6);
+  const { x, z } = pug.position;
+  const hearts = setInterval(() => fx.hearts.emit(5, new THREE.Vector3(x, 0.9, z), new THREE.Vector3(0, 1.1, 0), { wild: 0.9, life: 1.1 }), 400);
+  await pug.perform('down');
+  clearInterval(hearts);
+  who.petting = false;
+  const key = (w) => `petted_${story.place}_${w.name}`;
+  if (story.did.has(key(who))) return;
+  story.did.add(key(who));
+  who.cheer(1.2); // thank you, puggy
+  popTreat(who.localToWorld(new THREE.Vector3(0.35, who.grownUp ? 1.4 : 1.1, 0)));
+  if (everyone.every((w) => story.did.has(key(w)))) {
+    for (const w of everyone) w.cheer(2);
+    sound.play('hooray', { volume: 0.6 });
+    await celebrate();
   }
 }
 

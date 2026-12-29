@@ -37,6 +37,7 @@ export const SMELLS = {
   croissant: { place: 'shops', pic: 'croissant', name: 'A croissant', color: '#e8a04f' },
   spice: { place: 'shops', pic: 'spice', name: 'Pepper', color: '#d8613c', strength: 1 },
   pigeon: { place: 'shops', pic: 'pigeon', name: 'Pigeons', color: '#8e9ab0' },
+  deli: { place: 'shops', pic: 'sausage', name: 'A sausage from the deli, all yours', color: '#c96a4f' },
   flour: { place: 'shops', pic: 'flour', name: 'Flour from the bakery, and your person was here', color: '#e6cf9c', strength: 0.4 },
 
   lamb: { place: 'farm', pic: 'lamb', name: 'A lost lamb', color: '#f5c6cf' },

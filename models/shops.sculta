@@ -19,6 +19,12 @@ store_white = union([stripe(1), stripe(3), stripe(5), stripe(7)]) | mat("awning_
 signboard = union([cyl(0.62, 0.1, segs=16, axis="x", at=(0, 0, 0))]) | mat("sign", color=(1.0, 0.97, 0.90), roughness=0.9) | group("signboard")
 signboard_rim = torus(0.62, 0.06, segs=16, rings=6) | rot(0, 90, 0) | mat("sign_rim", color=(0.45, 0.33, 0.28), roughness=0.9) | group("signboard")
 
+# --- The deli's counter, out on the pavement. Facing +X, 1.8 wide; the sausages go on the tray ---
+deli_counter = slab(0.6, 1.8, 0.78, 0, 0, 0) | mat("deli_white", color=(0.97, 0.95, 0.90), roughness=0.8) | group("deli_counter")
+deli_stripe = union([slab(0.03, 1.82, 0.1, 0.3, 0, 0.52), slab(0.03, 1.82, 0.05, 0.3, 0, 0.18)]) | mat("deli_red", color=(0.79, 0.37, 0.30), roughness=0.8) | group("deli_counter")
+deli_top = slab(0.72, 1.92, 0.07, 0.02, 0, 0.78) | mat("deli_wood", color=(0.68, 0.47, 0.32), roughness=0.9) | group("deli_counter")
+deli_tray = slab(0.42, 1.3, 0.03, 0.05, 0, 0.85) | mat("deli_tray", color=(0.80, 0.82, 0.84), roughness=0.35) | group("deli_counter")
+
 # --- Bakery ---
 def curl(a, r) = chunk(r * 1.15, r, r * 0.95, 0, 0, 0) | rot(0, 0, a + 90) | move(0.27 * cos(a * pi / 180) - 0.16, 0.27 * sin(a * pi / 180), 0.1)
 _croissant = union([curl(-92, 0.06), curl(-58, 0.10), curl(-20, 0.125), curl(20, 0.125), curl(58, 0.10), curl(92, 0.06)]) | mat("pastry", color=(0.91, 0.62, 0.30), roughness=0.7)

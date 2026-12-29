@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BigDog } from './bigdog.js';
-import { Crowd, sendBack } from './people.js';
+import { Crowd, petMe } from './people.js';
 import { Place, matte, repaint } from './place.js';
 import { Sheep } from './sheep.js';
 
@@ -15,7 +15,8 @@ const TABLE = { x: -4.4, z: 1.2 };
 const PUDDLE = { x: -3.2, z: 2.1 };
 const BUBBLES = 16;
 
-// Anywhere the pug has to stop is out of everyone's reach, except the pigeons: be quick
+const DELI = { x: 7.6, z: -4.0 }; // its counter, out front
+
 const THINGS = {
   flour: { at: [-6.1, -4.75], turn: TO_SQUARE, solid: 0.55, reach: 1.3, tap: [0.8, 0.5] },
   croissant: { at: [-10.0, -4.5], turn: 0.6, solid: 0.3, reach: 1.1, tap: [0.65, 0.5] },
@@ -26,14 +27,15 @@ const THINGS = {
   pigeon: { model: null, at: [3.6, 1.6], reach: 0.9, stand: { x: 4.35, z: 1.1 }, tap: [0.95, 0.2] },
   sheep: { model: null, at: [TRUCK.x - 2.3, TRUCK.z], stand: { x: TRUCK.x - 4.0, z: TRUCK.z }, tap: [1.3, 1.4] },
   back: { model: null, at: [-11.6, -1.2], reach: 1.4, tap: [1.1, 1.5] },
+  deli: { model: 'deli_counter', at: [DELI.x, DELI.z], turn: TO_SQUARE, box: [0.95, 0.35], reach: 1.0, stand: { x: DELI.x, z: DELI.z + 0.8 }, tap: [1.0, 0.9] },
 };
 
 // After the bubbles, over by the machine
 const KIDS = {
   people: ['june', 'mina', 'leo'],
   zone: { x: 2.8, z: -3.15, r: 1.75 },
-  gasp: 0.85, // the straight way from the sheep to the wool goes right past them
   spots: [[3.3, -3.2], [2.1, -2.6], [1.6, -3.7], [2.9, -1.9]],
+  friendly: true,
 };
 // Putting the world to rights, next to the honey
 const GROWN_UPS = {
@@ -41,15 +43,23 @@ const GROWN_UPS = {
   zone: { x: -6.7, z: 1.7, r: 2.5 },
   spots: [[-7.05, 2.3], [-5.95, 1.2]],
   facing: [[-5.95, 1.2], [-7.05, 2.3]],
-  mood: 'talk', run: 2.0, puffed: 4.5,
+  mood: 'talk', friendly: true,
 };
-// Not as fast as she was, but that cane is serious
+// Feeding the pigeons, and a soft spot for pugs
 const GRANDMA = {
   people: ['grandma'],
   zone: { x: 4.1, z: 2.6, r: 2.2 },
   spots: [[2.45, 2.2]],
   facing: [[3.6, 1.6]],
-  mood: 'feed', sees: 2.5, run: 1.45, gasp: 0.9, puffed: 7,
+  mood: 'feed', friendly: true,
+};
+// Everyone's welcome at the deli, but hands off the sausages
+const DELI_MAN = {
+  people: ['deli'],
+  zone: { x: DELI.x, z: -2.9, r: 3.6 },
+  spots: [[DELI.x, -4.75]],
+  facing: [[DELI.x, -1.5]],
+  mood: 'talk', sees: 3.6, run: 2.1, gasp: 0.55, puffed: 4.5,
 };
 
 export class Shops extends Place {
@@ -97,12 +107,26 @@ export class Shops extends Place {
     this.#pigeons();
     this.#bubbles();
     this.ready();
-    const caught = (who) => sendBack(who, game, (s, tick) => this.#job(s, tick), { place: 'shops', from: 'park' });
-    this.kids = new Crowd(kit, this, game, caught, { ...KIDS, toy: (kid) => this.#bubbleFor(kid) });
-    this.grownUps = new Crowd(kit, this, game, caught, GROWN_UPS);
-    this.grandma = new Crowd(kit, this, game, caught, GRANDMA);
-    this.crowds = [this.kids, this.grownUps, this.grandma];
+    const never = () => {};
+    this.kids = new Crowd(kit, this, game, never, { ...KIDS, toy: (kid) => this.#bubbleFor(kid) });
+    this.grownUps = new Crowd(kit, this, game, never, GROWN_UPS);
+    this.grandma = new Crowd(kit, this, game, never, GRANDMA);
+    this.deli = new Crowd(kit, this, game, (who) => this.#caughtWithIt(who), { ...DELI_MAN, angry: () => Boolean(this.stolen) });
+    this.crowds = [this.kids, this.grownUps, this.grandma, this.deli];
     this.add(...this.crowds);
+    // Anyone but the deli man can be tapped for a pet, wherever they've got to
+    this.fans = [this.kids, this.grownUps, this.grandma].flatMap((c) => c.all);
+    for (const who of this.fans) {
+      const { x, z } = who.position;
+      this.addThings({ [who.name]: { model: null, at: [x, z], reach: 1.05, tap: [0.45, who.grownUp ? 1.1 : 0.75] } });
+      this.special[who.name] = () => petMe(game, who, this.fans);
+    }
+    // Three sausages on the tray
+    this.links = [-0.38, 0, 0.38].map((dx) => {
+      const link = this.put('sausage', DELI.x + dx, DELI.z + 0.03, Math.PI / 2, 0.95);
+      link.position.y = 0.88;
+      return link;
+    });
   }
 
   // --- Laying it out ----------------------------------------------------------------
@@ -311,6 +335,8 @@ export class Shops extends Place {
   // --- What happens at things -----------------------------------------------------------------
 
   special = {
+    deli: () => this.#snatch(),
+
     sheep: async () => {
       const { pug, story, hud, found } = this.game;
       if (story.did.has('woolly') || story.did.has('toFarm')) return this.#allAboard();
@@ -566,10 +592,86 @@ export class Shops extends Place {
     this.sheep.visible = !story.did.has('toFarm');
     this.bubbling = 0;
     for (const c of this.crowds) c.reset();
+    this.#dropIt();
+    for (const link of this.links) link.visible = true;
+  }
+
+  /** Off somewhere else with it? It goes back on the tray. */
+  left() {
+    this.#dropIt();
+  }
+
+  #dropIt() {
+    const { pug } = this.game;
+    if (this.stolen && pug.held === this.stolen) this.remove(pug.letGo(this));
+    this.stolen = null;
+  }
+
+  /** Up on its back legs, and off with a sausage. Now run! */
+  async #snatch() {
+    const { pug, sound, hud } = this.game;
+    if (pug.held || this.stolen) return;
+    const link = this.links.find((l) => l.visible);
+    if (!link) return hud.think(['sausage', 'no'], 2);
+    const [man] = this.deli.all;
+    await pug.perform('hop', {
+      onProgress: (t) => {
+        if (t < 0.3 || pug.held) return;
+        link.visible = false;
+        this.stolen = this.kit.getObjectByName('sausage').clone();
+        for (const part of this.stolen.children) part.visible = /_bite0$/.test(part.name);
+        pug.hold(this.stolen);
+        sound.play('nom');
+        this.deli.startle(); // hey!
+        sound.play('boing', { pitch: 0.7 });
+        hud.think(['deli', 'arrow', 'pug'], 2);
+        man.cheer(0.6);
+      },
+    });
+  }
+
+  /** Caught: he has it back, and a word about manners. Nothing else changes. */
+  #caughtWithIt() {
+    const { pug, hud, sound, walker, fx } = this.game;
+    walker.stop();
+    this.#dropIt();
+    this.links.find((l) => !l.visible).visible = true;
+    sound.play('boing', { pitch: 0.6 });
+    hud.think(['deli', 'no', 'sausage'], 2.4);
+    fx.dust.emit(10, pug.position.clone().setY(0.2), new THREE.Vector3(0, 0.8, 0), { wild: 1.4, life: 0.5 });
+    pug.perform('flinch');
+  }
+
+  /** He's out of puff, and it's all the pug's. Eaten on the spot. */
+  async #gotAway() {
+    const { pug, hud, found, sound } = this.game, food = this.stolen;
+    this.stolen = null;
+    found('deli');
+    hud.think(['sausage', 'heart'], 2);
+    await pug.perform('reachDown', {
+      onProgress: (t) => {
+        if (t < 0.5 || pug.held !== food) return;
+        pug.letGo(this);
+        food.position.y = 0.02;
+        food.rotation.set(0, food.rotation.y, 0);
+      },
+    });
+    if (pug.held === food) pug.letGo(this);
+    sound.play('nom');
+    await pug.perform('eat', { onProgress: (t) => this.eat(food, t, { crumbs: ['#c96a4f', '#e8a07a'] }) });
+    this.remove(food);
   }
 
   update(dt, time) {
     for (const c of this.crowds) c.update(dt);
+    // The people you can pet move about, and so do the spots to tap them
+    for (const who of this.fans) {
+      const { x, z } = who.position, near = { x: x + 0.35, z: z + 0.95 }; // the side nearest you
+      this.moveThing(who.name, x, z, who.grownUp ? 1.1 : 0.75);
+      this.things[who.name].stand = this.paths.free(near.x, near.z) ? near : null;
+    }
+    const [man] = this.deli.all;
+    if (this.stolen && man.state === 'puffed') this.#gotAway();
     this.#crumbs(dt);
     this.sheep.update(dt);
     this.dog.update(dt);

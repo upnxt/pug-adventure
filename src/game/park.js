@@ -3,7 +3,7 @@ import { BigDog } from './bigdog.js';
 import { Cat } from './cat.js';
 import { Ducks } from './ducks.js';
 import { Merry } from './merry.js';
-import { Fans } from './people.js';
+import { Fans, petMe } from './people.js';
 import { Place, matte, repaint } from './place.js';
 
 // A wall runs along the back (-Z): the cat's alley comes through on the left,
@@ -101,7 +101,7 @@ export class Park extends Place {
     for (const { name, at } of KIDS) {
       // On the near side of them, so the pug isn't hidden behind them
       this.addThings({ [name]: { model: null, at, solid: 0.3, reach: 1.05, stand: { x: at[0] + 0.35, z: at[1] + 0.95 }, tap: [0.45, 0.75] } });
-      this.special[name] = () => this.#petted(name);
+      this.special[name] = () => petMe(this.game, this.kids.byName(name), this.kids.all);
     }
     this.ready();
     this.kids = new Fans(kit, this, game, KIDS);
@@ -611,32 +611,6 @@ export class Park extends Place {
     this.focus = null;
     this.game.pug.rotation.z = 0;
     if (this.game.story.did.has('bigFriend')) this.dog.want.lie = 1;
-  }
-
-  /** Pugs love attention: down it goes, for a good long pat. The first time, a biscuit too. */
-  async #petted(name) {
-    const { pug, sound, fx, hud, story, popTreat, celebrate, faceYou } = this.game, kid = this.kids.byName(name);
-    // Face to you, side on to the kid, so both are seen
-    const side = Math.sign((kid.position.x - pug.position.x) || 1);
-    await faceYou(side * 0.9);
-    kid.petting = true;
-    sound.play('love');
-    hud.think([name, 'heart', 'pug'], 2.4);
-    pug.excite(0.6);
-    const { x, z } = pug.position;
-    const hearts = setInterval(() => fx.hearts.emit(5, new THREE.Vector3(x, 0.9, z), new THREE.Vector3(0, 1.1, 0), { wild: 0.9, life: 1.1 }), 400);
-    await pug.perform('down');
-    clearInterval(hearts);
-    kid.petting = false;
-    if (story.did.has(`petted_${name}`)) return;
-    story.did.add(`petted_${name}`);
-    kid.joy = 1.2; // thank you, puggy
-    popTreat(kid.localToWorld(new THREE.Vector3(0.35, 1.1, 0)));
-    if (KIDS.every((k) => story.did.has(`petted_${k.name}`))) {
-      for (const k of this.kids.all) k.joy = 2;
-      sound.play('hooray', { volume: 0.6 });
-      await celebrate();
-    }
   }
 
   update(dt) {
