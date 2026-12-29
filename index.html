@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#bfe0d8">
-<title>Pug Adventure</title>
+<title>Ollie's Adventure</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/src/game/game.css">
 </head>
@@ -46,6 +46,9 @@
 <button id="restart" aria-label="Start again from the beginning">
   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg>
 </button>
+
+<!-- Only in the phone apps: grown-ups can unlock or restore a purchase from here at any time -->
+<button id="grownup-key" aria-label="For grown-ups: unlock or restore" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="24" r="8"/><path d="M25 24h17M36 24v7M42 24v5"/></svg></button>
 <section id="book" aria-label="Nose Book" hidden></section>
 
 <button id="sniff" aria-label="Big sniff">
@@ -69,6 +72,35 @@
     <button id="restart-yes" class="over" aria-label="Yes, start again"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 25a13 13 0 1 0 4-10"/><path d="M15 5v11h11"/></svg></button>
     <button id="restart-no" class="on" aria-label="No, keep playing" autofocus><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11l20 13-20 13z"/></svg></button>
   </div>
+</dialog>
+
+<!-- The yard and the street are free; the phone apps ask a grown-up before the rest. -->
+<dialog id="locked" aria-label="More worlds are waiting. Ask a grown-up to open them.">
+  <div class="scene"><img id="locked-pug" alt=""><i class="padlock"></i></div>
+  <div id="locked-worlds"></div>
+  <div class="choices">
+    <button id="locked-grownup" class="ask" aria-label="For grown-ups"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="24" r="8"/><path d="M25 24h17M36 24v7M42 24v5"/></svg></button>
+    <button id="locked-no" class="on" aria-label="Keep playing" autofocus><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11l20 13-20 13z"/></svg></button>
+  </div>
+</dialog>
+
+<!-- The only words in the game, and they're for grown-ups -->
+<dialog id="grownup" class="words" aria-labelledby="grownup-title">
+  <h2 id="grownup-title">For grown-ups</h2>
+  <div id="grownup-check">
+    <p>To carry on, tap the number <b id="grownup-word">seven</b>.</p>
+    <div id="grownup-digits"></div>
+  </div>
+  <div id="grownup-shop" hidden>
+    <div id="grownup-offer">
+      <p>The yard and the street are free. One payment opens the other six worlds: the park, the shops, the farm, the ocean, the forest and a birthday party at home. No ads, and nothing else to buy, ever.</p>
+      <button id="grownup-buy" class="buy">Unlock all worlds <span id="grownup-price">$1.99</span></button>
+      <button id="grownup-restore" class="quiet">Already paid? Restore purchase</button>
+    </div>
+    <p id="grownup-paid" hidden>Thank you! All eight worlds are open on this device.</p>
+  </div>
+  <p id="grownup-news" role="status"></p>
+  <button id="grownup-close" class="quiet">Not now</button>
 </dialog>
 
 <div id="fade"></div>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ollie\'s Adventure</string>
+    <string name="title_activity_main">Ollie\'s Adventure</string>
+    <string name="package_name">com.blindsignals.olliesadventure</string>
+    <string name="custom_url_scheme">com.blindsignals.olliesadventure</string>
+</resources>

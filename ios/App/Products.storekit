@@ -1,0 +1,29 @@
+{
+  "identifier" : "5F0C2B7A",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "6740000001",
+      "localizations" : [
+        {
+          "description" : "Opens the park, the shops, the farm, the ocean, the forest and the birthday party at home.",
+          "displayName" : "All worlds",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.blindsignals.olliesadventure.allworlds",
+      "referenceName" : "All worlds",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false
+  },
+  "subscriptionGroups" : [ ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

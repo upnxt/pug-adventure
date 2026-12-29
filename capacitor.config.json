@@ -1,0 +1,19 @@
+{
+  "appId": "com.blindsignals.olliesadventure",
+  "appName": "Ollie's Adventure",
+  "webDir": "dist",
+  "backgroundColor": "#bfe0d8",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#bfe0d8"
+  },
+  "android": {
+    "backgroundColor": "#bfe0d8"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

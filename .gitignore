@@ -3,3 +3,8 @@ dist/
 out/
 tools/
 .DS_Store
+
+# Signing keys and their passwords never go in git
+*.jks
+*.keystore
+android/keystore.properties

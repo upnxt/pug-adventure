@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SMELLS } from './story.js';
+import { makeCheck } from './unlock.js';
 
 const $ = (id) => document.getElementById(id);
 const PLACES = ['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'];
@@ -67,8 +68,10 @@ export class Hud {
     for (const id of ['restart', 'ending-restart']) $(id).addEventListener('click', () => this.askToRestart());
     $('restart-no').addEventListener('click', () => $('restarting').close());
     $('restart-yes').addEventListener('click', onRestart);
+    $('locked-pug').src = pictures.pug;
+    $('locked-worlds').replaceChildren(...['slide', 'croissant', 'cow', 'turtle', 'hedgehog', 'partycake'].map((name) => Object.assign(new Image(), { src: pictures[name], alt: '' })));
     $('book-button').addEventListener('click', () => this.toggleBook());
-    for (const id of ['sniff', 'again', 'mute', 'music', 'restart', 'ending-restart', 'restart-no', 'restart-yes']) $(id).addEventListener('click', () => sound.play('tap'));
+    for (const id of ['sniff', 'again', 'mute', 'music', 'restart', 'ending-restart', 'restart-no', 'restart-yes', 'locked-no', 'locked-grownup']) $(id).addEventListener('click', () => sound.play('tap'));
     $('music').addEventListener('click', () => {
       sound.setMusicOff(!sound.musicOff);
       this.#showMuted();
@@ -163,6 +166,101 @@ export class Hud {
       return img;
     }));
     $('restarting').showModal();
+  }
+
+  /**
+   * The next world is locked. Resolves true once it's open (paid for, or restored), false if they
+   * go back to playing.
+   */
+  askToUnlock(unlock) {
+    this.toggleBook(false);
+    const locked = $('locked');
+    // One handler each, replaced every time, so nothing from an earlier visit is left listening
+    return new Promise((settle) => {
+      const leave = () => {
+        locked.onclose = $('locked-no').onclick = $('locked-grownup').onclick = null;
+        locked.close();
+      };
+      $('locked-no').onclick = () => (leave(), settle(false));
+      // The Escape key, or Android's back button. A browser can deliver the close of an earlier visit late,
+      // after this one has opened: that one is ignored
+      locked.onclose = () => locked.open || (leave(), settle(false));
+      $('locked-grownup').onclick = async () => {
+        leave();
+        settle(await this.grownUps(unlock));
+      };
+      locked.showModal();
+    });
+  }
+
+  /** A key under the start-over button, so a grown-up can restore a purchase (or buy) at any time. */
+  offerGrownUps(unlock) {
+    if (!unlock.store) return; // the website is free
+    const key = $('grownup-key');
+    key.hidden = false;
+    key.addEventListener('click', () => {
+      this.sound.play('tap');
+      this.toggleBook(false);
+      this.grownUps(unlock);
+    });
+  }
+
+  /** Words, for grown-ups only, behind a check. Resolves true if this opened everything. */
+  grownUps(unlock) {
+    const grown = $('grownup'), news = (text) => ($('grownup-news').textContent = text);
+    return new Promise((settle) => {
+      const finish = (open) => {
+        grown.onclose = $('grownup-close').onclick = $('grownup-buy').onclick = $('grownup-restore').onclick = null;
+        grown.close();
+        settle(open);
+      };
+      const check = () => {
+        const { word, answer, digits } = makeCheck();
+        $('grownup-word').textContent = word;
+        $('grownup-digits').replaceChildren(...digits.map((n) => {
+          const b = document.createElement('button');
+          b.textContent = n;
+          b.onclick = () => {
+            if (n === answer) return shop();
+            const pad = $('grownup-digits');
+            pad.classList.remove('wrong');
+            void pad.offsetWidth; // shake again
+            pad.classList.add('wrong');
+            check();
+          };
+          return b;
+        }));
+      };
+      const shop = async () => {
+        $('grownup-check').hidden = true;
+        $('grownup-shop').hidden = false;
+        $('grownup-offer').hidden = unlock.open;
+        $('grownup-paid').hidden = !unlock.open;
+        if (!unlock.open) $('grownup-price').textContent = await unlock.price();
+      };
+      const ask = (how, sorry) => async () => {
+        const buttons = [$('grownup-buy'), $('grownup-restore')];
+        if (buttons[0].disabled) return;
+        buttons.forEach((b) => (b.disabled = true));
+        news('One moment…');
+        try {
+          if (await unlock[how]()) return finish(true);
+          news(sorry);
+        } catch {
+          news(how === 'buy' ? 'That didn\'t go through, and nothing was charged.' : sorry);
+        }
+        buttons.forEach((b) => (b.disabled = false));
+      };
+      news('');
+      $('grownup-check').hidden = false;
+      $('grownup-shop').hidden = true;
+      check();
+      $('grownup-close').onclick = () => finish(false);
+      $('grownup-buy').onclick = ask('buy', 'That didn\'t go through, and nothing was charged.');
+      $('grownup-restore').onclick = ask('restore', 'No earlier purchase was found for this account.');
+      grown.onclose = () => grown.open || finish(false);
+      grown.showModal();
+    });
   }
 
   hush() {

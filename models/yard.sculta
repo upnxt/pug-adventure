@@ -43,10 +43,28 @@ hedge_leaves = box(1.0, 0.5, 0.46, at=(0, 0, 0.23)) | bevel(top_rim, 0.07) | mat
 # --- Lavender bed, 3 by 1 ---
 bed_edge = box(3.1, 1.1, 0.24, at=(0, 0, 0.12)) | cut(box(2.86, 0.86, 0.4, at=(0, 0, 0.3))) | mat("edging", color=(0.72, 0.52, 0.38), roughness=1) | group("bed")
 bed_soil = box(2.9, 0.9, 0.17, at=(0, 0, 0.085)) | mat("soil", color=(0.45, 0.33, 0.27), roughness=1) | group("bed")
-bed_stems = union([cone(0.10, 0.03, 0.46 + 0.16 * rand(i, 3), segs=5, at=(-1.2 + 0.4 * (i % 7) + 0.14 * (rand(i, 1) - 0.5), -0.27 + 0.27 * floor(i / 7) + 0.1 * (rand(i, 2) - 0.5), 0.15 + 0.23 + 0.08 * rand(i, 3))) for i in range(21)])
-  | mat("stem", color=(0.50, 0.67, 0.45), roughness=1) | group("bed")
-bed_blooms = union([cone(0.095, 0.03, 0.40, segs=6, at=(-1.2 + 0.4 * (i % 7) + 0.14 * (rand(i, 1) - 0.5), -0.27 + 0.27 * floor(i / 7) + 0.1 * (rand(i, 2) - 0.5), 0.15 + 0.64 + 0.16 * rand(i, 3))) for i in range(21)])
-  | mat("lavender", color=(0.69, 0.56, 0.87), roughness=0.95) | group("bed")
+# Twelve soft grey-green bushes, each with a few thin stems of little beaded flower heads
+def bush_x(k) = -1.13 + 0.45 * (k % 6) + 0.1 * (rand(k, 4) - 0.5)
+def bush_y(k) = 0.19 - 0.38 * floor(k / 6) + 0.06 * (rand(k, 5) - 0.5)
+bed_bushes = union([icosphere(0.28, subdiv=1) | scale(1, 0.85, 0.62) | move(bush_x(i), bush_y(i), 0.23) for i in range(12)] + [icosphere(0.16, subdiv=1) | scale(1, 1, 0.8) | move(bush_x(i) + 0.13, bush_y(i) - 0.08, 0.36) for i in range(12)])
+  | mat("lavender_leaf", color=(0.47, 0.71, 0.42), roughness=1) | group("bed")
+# Stem i grows from bush i % 12, leaning out a little
+def stem_h(i) = 0.30 + 0.16 * rand(i, 6)
+def stem_x(i) = bush_x(i % 12) + 0.16 * (rand(i, 7) - 0.5)
+def stem_y(i) = bush_y(i % 12) + 0.12 * (rand(i, 8) - 0.5)
+def lean_x(i) = 18 * (rand(i, 9) - 0.5)
+def lean_y(i) = 18 * (rand(i, 10) - 0.5)
+bed_stems = union([cyl(0.011, stem_h(i), segs=5, z0=0) | rot(lean_x(i), lean_y(i), 0) | move(stem_x(i), stem_y(i), 0.24) for i in range(40)])
+  | mat("stem", color=(0.44, 0.60, 0.40), roughness=1) | group("bed")
+def spike(h) = union([icosphere(0.034, subdiv=0) | move(0, 0, h), icosphere(0.038, subdiv=0) | move(0, 0, h + 0.055), icosphere(0.036, subdiv=0) | move(0, 0, h + 0.11), icosphere(0.03, subdiv=0) | move(0, 0, h + 0.16), icosphere(0.022, subdiv=0) | move(0, 0, h + 0.2)])
+bed_blooms = union([spike(stem_h(i)) | rot(lean_x(i), lean_y(i), 0) | move(stem_x(i), stem_y(i), 0.24) for i in range(40)])
+  | mat("lavender", color=(0.66, 0.52, 0.90), roughness=0.9) | group("bed")
+# A few little daisies tucked between the bushes
+def daisy(x, y) = union([icosphere(0.042, subdiv=1) | scale(1, 1, 0.5) | move(x + 0.058, y, 0.43), icosphere(0.042, subdiv=1) | scale(1, 1, 0.5) | move(x + 0.018, y + 0.055, 0.43), icosphere(0.042, subdiv=1) | scale(1, 1, 0.5) | move(x - 0.047, y + 0.034, 0.43), icosphere(0.042, subdiv=1) | scale(1, 1, 0.5) | move(x - 0.047, y - 0.034, 0.43), icosphere(0.042, subdiv=1) | scale(1, 1, 0.5) | move(x + 0.018, y - 0.055, 0.43)])
+bed_daisies = union([daisy(-0.9, 0.0), daisy(-0.02, 0.12), daisy(0.88, -0.05), daisy(0.45, -0.24), daisy(-0.48, 0.3)])
+  | mat("daisy", color=(1.0, 0.97, 0.93), roughness=0.8) | group("bed")
+bed_daisy_hearts = union([icosphere(0.032, subdiv=1) | move(-0.9, 0.0, 0.445), icosphere(0.032, subdiv=1) | move(-0.02, 0.12, 0.445), icosphere(0.032, subdiv=1) | move(0.88, -0.05, 0.445), icosphere(0.032, subdiv=1) | move(0.45, -0.24, 0.445), icosphere(0.032, subdiv=1) | move(-0.48, 0.3, 0.445)])
+  | mat("daisy_heart", color=(1.0, 0.78, 0.25), roughness=0.7) | group("bed")
 
 # --- Barbecue ---
 bbq_bowl = sphere(0.55, segs=12, rings=8) | scale(1, 1, 0.82) | cut(box(2, 2, 1, at=(0, 0, 0.5))) | move(0, 0, 1.55) | mat("kettle", color=(0.80, 0.30, 0.27), roughness=0.5) | group("barbecue")

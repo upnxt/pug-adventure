@@ -17,7 +17,9 @@ import { loadKit } from './place.js';
 import { lineUp } from './people.js';
 import { Planes } from './planes.js';
 import { BLUE, YELLOW, makeBaby } from './puppy.js';
-import { Save, drawer, pack } from './save.js';
+import { Save, drawer, pack, KEY } from './save.js';
+import { keepSafe, startPhone } from './phone.js';
+import { Unlock, KEY as UNLOCKED } from './unlock.js';
 import { Shops } from './shops.js';
 import { SMELLS, Story } from './story.js';
 import { Squirrel } from './squirrel.js';
@@ -153,6 +155,11 @@ function arrive(name, from, at = null) {
 /** Go somewhere else, coming in from `from`. */
 async function enter(name, from) {
   setScripted(true);
+  if (unlock.locked(name) && !(await hud.askToUnlock(unlock))) {
+    setScripted(false); // back to playing where they are
+    quiet = 0;
+    return;
+  }
   order++;
   errand = false;
   await hud.fade(true);
@@ -552,7 +559,11 @@ resize();
 
 // --- Remembering ---------------------------------------------------------------
 
-const save = new Save(drawer);
+const kept = await keepSafe(drawer, [KEY, UNLOCKED]);
+const save = new Save(kept);
+const unlock = Unlock.forHere(kept);
+unlock.check(); // bought on another phone? Opens up in the background
+hud.offerGrownUps(unlock);
 let saveIn = 0;
 
 /** Never in the middle of something that plays by itself: that would be half done. */
@@ -570,6 +581,7 @@ function pickUp() {
   Object.assign(story, { place: was.place, sniffed: was.sniffed, followed: was.followed || was.found.length > 0 });
   for (const p of Object.values(places)) p.restore?.(story);
   if (was.wearing) pug.wear(was.wearing);
+  if (unlock.locked(was.place)) return arrive('street', 'park'); // no longer paid for: as far as it's free
   const here = places[was.place], fits = was.at && here.paths.free(was.at[0], was.at[1]);
   arrive(was.place, Object.keys(here.starts)[0], fits ? was.at : null);
   played = was.sniffed || was.found.length > 0;
@@ -585,6 +597,7 @@ async function startOver() {
 pickUp();
 addEventListener('pagehide', remember);
 addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
+startPhone({ remember, closeBook: () => hud.toggleBook(false), bookOpen: () => !document.getElementById('book').hidden });
 
 const spot = new THREE.Vector3();
 const toScreen = (at) => {

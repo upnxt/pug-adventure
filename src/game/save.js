@@ -1,7 +1,7 @@
 // Remembers the game between visits, in this browser only. Nothing is sent anywhere.
 import { SMELLS } from './story.js';
 
-const KEY = 'pug-save';
+export const KEY = 'pug-save';
 const VERSION = 1;
 const WORN = ['honey', 'wool', 'mud', 'muddywool'];
 

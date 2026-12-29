@@ -21,7 +21,10 @@ export class Sound {
     this.muted = recall(MUTED);
     this.musicOff = recall(NO_MUSIC);
     for (const { file } of Object.values(SAMPLES)) {
-      this.#files[file] ??= fetch(`./sounds/${file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))));
+      // The iPhone app hands its own files back with no status at all, so 0 is fine as long as something came
+      this.#files[file] ??= fetch(`./sounds/${file}`)
+        .then((r) => (r.ok || r.status === 0 ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))))
+        .then((bytes) => (bytes.byteLength ? bytes : Promise.reject(new Error(`${file}: empty`))));
       this.#files[file].catch((e) => console.warn('No recording', e.message));
     }
     addEventListener('visibilitychange', () => {

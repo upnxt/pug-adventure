@@ -1,4 +1,4 @@
-# Pug Adventure
+# Ollie's Adventure
 
 **[Play it](https://upnxt.github.io/pug-adventure/)**
 
@@ -53,3 +53,24 @@ There's a first-person view with no button for it: in development, run `__game.s
 | `src/pug/pug.js` | Puts the model together and poses it |
 
 `npm run models` rebuilds `public/models` after a change in `models/`. It uses [sculta](https://github.com/wrong-nebula/sculta) (GPL) and [BoneDry](https://github.com/wrong-nebula/bonedry) (MIT). Neither is part of the built game.
+
+## Phone apps (iPhone, iPad and Android)
+
+The same game, wrapped with [Capacitor](https://capacitorjs.com). After changing the game, copy it into both apps:
+
+    npm run build && npx cap sync
+
+Then open `ios/App/App.xcodeproj` in Xcode, or the `android` folder in Android Studio, and press Run.
+On a phone the save is also kept in the app's own storage (`src/game/phone.js`), so the phone can't clear it to make room.
+
+### Selling it
+
+The yard and the street are free. One non-consumable purchase, `com.blindsignals.olliesadventure.allworlds` at $1.99, opens the other six worlds (`src/game/unlock.js`).
+A grown-up has to pass a check first: tap a number written as a word. The website asks for nothing and stays fully open.
+
+To make it real, create that exact product in **App Store Connect** (In-App Purchases → Non-Consumable, Family Sharing on) and in the **Google Play Console** (Monetize → One-time products), each priced at $1.99.
+
+Trying it without paying:
+- **In a browser:** `npm run dev`, then open `http://localhost:5188/?store=pretend`.
+- **On the iPhone simulator:** run from Xcode. The App scheme uses `ios/App/Products.storekit`, Xcode's pretend store.
+- **On Android:** add yourself as a licence tester in the Play Console, then install a build from its internal testing track.
