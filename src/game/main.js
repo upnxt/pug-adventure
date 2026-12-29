@@ -78,7 +78,7 @@ const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onRestart
 const backpack = new Backpack(), school = new School();
 
 // What places can use to make things happen
-const game = { school, collect: (kind, at) => collect(kind, at), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+const game = { school, collect: (kind, at) => collect(kind, at), popTreat: (at) => treats.pop(at, place), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 let place = null;
@@ -151,6 +151,7 @@ function arrive(name, from, at = null) {
   sound.music(name);
   hud.hush();
   hud.refresh(story);
+  place.refillNooks();
   place.arrived?.();
   eye.copy(eyeGoal());
   eyes.snap();

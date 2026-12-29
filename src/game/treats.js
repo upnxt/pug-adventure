@@ -35,16 +35,35 @@ export class Treats extends THREE.Group {
       if (!crowded && place.paths.free(x, z) && place.paths.find(pug.position, { x, z })) to = new THREE.Vector3(x, place.surfaceAt(x, z) + 0.02, z);
     }
     if (!to) return;
+    this.#add(from, to);
+    this.sound.play('pop', { pitch: 1.3 });
+  }
+
+  /** Out of a bush it hops, to land close by on the pug's side. */
+  pop(from, place) {
+    const { pug } = this;
+    const toward = Math.atan2(pug.position.z - from.z, pug.position.x - from.x);
+    let to = null;
+    for (let i = 0; i < 30 && !to; i++) {
+      const a = toward + (Math.random() - 0.5) * (1 + i * 0.12), r = 0.9 + Math.random() * 0.6;
+      const x = from.x + Math.cos(a) * r, z = from.z + Math.sin(a) * r;
+      if (place.paths.free(x, z)) to = new THREE.Vector3(x, place.surfaceAt(x, z) + 0.02, z);
+    }
+    to ??= pug.position.clone().setY(place.surfaceAt(pug.position.x, pug.position.z) + 0.02);
+    this.#add(from, to, 0.9);
+    this.sound.play('pop', { pitch: 1.5 });
+  }
+
+  #add(from, to, arc = 0) {
     const object = this.model.clone();
     object.scale.setScalar(1.35);
     object.position.copy(from);
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
     object.add(hit);
     this.add(object);
-    const bit = { object, hit, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false };
+    const bit = { object, hit, from: from.clone(), to, t: 0, age: 0, spin: 4 + Math.random() * 5, landed: false, arc };
     hit.userData.onTap = () => this.#bits.includes(bit) && this.#pickUp(bit); // even on its way down
     this.#bits.push(bit);
-    this.sound.play('pop', { pitch: 1.3 });
   }
 
   #pickUp(bit) {
@@ -82,7 +101,7 @@ export class Treats extends THREE.Group {
         // Down it tumbles, then two small bounces
         const fall = 0.95, u = Math.min(1, b.t / fall);
         const after = b.t - fall, bounce = after > 0 ? Math.abs(Math.sin(after * 9)) * 0.45 * Math.exp(-after * 5) : 0;
-        b.object.position.set(THREE.MathUtils.lerp(b.from.x, b.to.x, u), THREE.MathUtils.lerp(b.from.y, b.to.y, u * u) + bounce, THREE.MathUtils.lerp(b.from.z, b.to.z, u));
+        b.object.position.set(THREE.MathUtils.lerp(b.from.x, b.to.x, u), THREE.MathUtils.lerp(b.from.y, b.to.y, u * u) + b.arc * 4 * u * (1 - u) + bounce, THREE.MathUtils.lerp(b.from.z, b.to.z, u));
         b.object.rotation.set(u < 1 ? b.spin * b.t : 0, b.spin * 0.6 * Math.min(b.t, fall), 0);
         if (u === 1 && !b.knocked) {
           b.knocked = true;

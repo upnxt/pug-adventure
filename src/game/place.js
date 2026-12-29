@@ -7,6 +7,9 @@ const GIRTH = 0.36;
 // Scenery there's a lot of, and that never moves once it's been put down
 const STILL = new Set(['wall', 'pillar', 'hedge', 'rails', 'fence', 'pine', 'fern', 'glowcap', 'dock', 'dockpost', 'palm', 'bale', 'boulder', 'stone', 'reeds']);
 const unseen = new THREE.MeshBasicMaterial({ visible: false });
+// Plain greenery and rocks that aren't in the notebook, but a good sniff turns up a biscuit
+const NOOKS = new Set(['bush', 'hedge', 'pine', 'oak', 'tree', 'palm', 'fern', 'bale', 'boulder', 'stone', 'rock', 'stump', 'reeds']);
+const MOST_NOOKS = 8;
 
 /** Every model from every place, by name. */
 export async function loadKit() {
@@ -142,6 +145,7 @@ export class Place extends THREE.Group {
 
   /** Stick all the still scenery together, a piece for each colour, so there's less to draw. */
   bake() {
+    this.#findNooks();
     const things = new Set(Object.values(this.things).map((t) => t.object));
     const groups = new Map();
     this.updateMatrixWorld(true);
@@ -169,6 +173,44 @@ export class Place extends THREE.Group {
     const t = this.things[id];
     Object.assign(t, { x, z });
     t.hit.position.set(x, height ?? t.hit.position.y, z);
+  }
+
+  /** Bushes and such that can be sniffed for a biscuit, spread about, not too many. */
+  #findNooks() {
+    const taken = new Set(Object.values(this.things).map((t) => t.object));
+    const box = new THREE.Box3(), size = new THREE.Vector3();
+    this.nooks = {};
+    const spots = [], kinds = {};
+    for (const object of this.children) {
+      if (!NOOKS.has(object.name) || taken.has(object) || spots.length >= MOST_NOOKS) continue;
+      if ((kinds[object.name] ?? 0) >= 3) continue; // a few of each, not a whole row of hedge
+      const { x, z } = object.position;
+      if (spots.some((o) => Math.hypot(o.x - x, o.z - z) < 2.5)) continue; // one for each patch
+      kinds[object.name] = (kinds[object.name] ?? 0) + 1;
+      box.setFromObject(object).getSize(size);
+      const r = THREE.MathUtils.clamp(Math.max(size.x, size.z) / 2, 0.35, 1.1);
+      const id = `nook${spots.length}`;
+      spots.push({ x, z });
+      this.addThings({ [id]: { model: null, at: [x, z], reach: r + 0.4, tap: [r * 0.95, Math.min(size.y / 2, 0.8)] } });
+      this.nooks[id] = { x, z, top: Math.min(size.y, 1.2), full: true };
+      this.special[id] = () => this.#sniffNook(id);
+    }
+  }
+
+  /** Back again: there's something in every bush once more. */
+  refillNooks() {
+    for (const n of Object.values(this.nooks ?? {})) n.full = true;
+  }
+
+  async #sniffNook(id) {
+    const { pug, hud, popTreat } = this.game, n = this.nooks[id];
+    await pug.sniff(0.25);
+    if (!n.full) return hud.think(['treat', 'no'], 1.8); // had that one already
+    n.full = false;
+    this.game.sound.play('rustle');
+    this.game.fx.leaves.emit(10, new THREE.Vector3(n.x, n.top * 0.8, n.z), new THREE.Vector3(0, 1.2, 0), { wild: 1.6, life: 0.7, color: '#6fae55' });
+    popTreat(new THREE.Vector3(n.x, n.top * 0.8, n.z));
+    pug.excite(0.3);
   }
 
   /** Take something out of the world, so it can't be tapped again. */
