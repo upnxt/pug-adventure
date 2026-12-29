@@ -24,6 +24,14 @@ test('nothing saved, or nonsense, just starts a new game', () => {
   assert.deepEqual(odd, { place: 'yard', at: null, found: ['sausage'], did: [], sniffed: false, followed: false, wearing: null });
 });
 
+test('the backpack and the tricks come back too', () => {
+  const box = drawer();
+  new Save(box).write({ ...pack(new Story(), spot), pack: ['steak', 'treat'], school: { learned: 2, lessons: 1 } });
+  const was = new Save(box).read(PLACES);
+  assert.deepEqual(was.pack, ['steak', 'treat']);
+  assert.deepEqual(was.school, { learned: 2, lessons: 1 });
+});
+
 test('wool that was about to fall off has fallen off', () => {
   const make = (did) => unpack(JSON.stringify({ v: 1, place: 'shops', at: [0, 0, 0], found: [], did, wearing: 'wool' }), PLACES).wearing;
   assert.equal(make([]), null);

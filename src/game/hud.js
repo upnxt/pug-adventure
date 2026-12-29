@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { SMELLS } from './story.js';
 import { makeCheck } from './unlock.js';
+import { LESSONS } from './tricks.js';
+import { SNACKS } from './backpack.js';
 
 const $ = (id) => document.getElementById(id);
 const PLACES = ['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'];
@@ -71,6 +73,16 @@ export class Hud {
     $('locked-pug').src = pictures.pug;
     $('locked-worlds').replaceChildren(...['slide', 'croissant', 'cow', 'turtle', 'hedgehog', 'partycake'].map((name) => Object.assign(new Image(), { src: pictures[name], alt: '' })));
     $('book-button').addEventListener('click', () => this.toggleBook());
+    $('tab-tricks-pic').src = pictures.trick_sit;
+    for (const [id, shows] of [['tab-smells', 'book-smells'], ['tab-tricks', 'book-tricks']]) {
+      $(id).addEventListener('click', () => {
+        this.sound.play('page');
+        for (const tab of ['tab-smells', 'tab-tricks']) $(tab).setAttribute('aria-selected', tab === id);
+        $('book-smells').hidden = shows !== 'book-smells';
+        $('book-tricks').hidden = shows !== 'book-tricks';
+        $(id).classList.remove('new');
+      });
+    }
     for (const id of ['sniff', 'again', 'mute', 'music', 'restart', 'ending-restart', 'restart-no', 'restart-yes', 'locked-no', 'locked-grownup']) $(id).addEventListener('click', () => sound.play('tap'));
     $('music').addEventListener('click', () => {
       sound.setMusicOff(!sound.musicOff);
@@ -102,6 +114,7 @@ export class Hud {
 
   toggleBook(open = $('book').hidden) {
     if (open === $('book').hidden) this.sound.play('page');
+    if (open) this.togglePack(false);
     $('book').hidden = !open;
     $('book-button').setAttribute('aria-expanded', open);
     $('book-button').classList.remove('new');
@@ -114,7 +127,7 @@ export class Hud {
     $('book-button').setAttribute('aria-label', `Nose Book, ${story.found.size} of ${ids.length} smells`);
     // Where the pug is now comes first
     const book = this.#pages();
-    if (this.opensAt !== story.place) $('book').prepend(...[story.place, ...PLACES.filter((p) => p !== story.place)].map((p) => book.get(p).page));
+    if (this.opensAt !== story.place) $('book-smells').prepend(...[story.place, ...PLACES.filter((p) => p !== story.place)].map((p) => book.get(p).page));
     this.opensAt = story.place;
     for (const { stickers } of book.values()) {
       for (const [id, li] of stickers) {
@@ -142,6 +155,123 @@ export class Hud {
       return [place, { page, stickers }];
     }));
     return this.book;
+  }
+
+  // --- The backpack, and the tricks it teaches ----------------------------------
+
+  /** onSnack(kind) is called when one is picked out of the backpack. */
+  offerPack(backpack, school, onSnack) {
+    Object.assign(this, { backpack, onSnack });
+    $('pack-button').addEventListener('click', () => {
+      this.sound.play('tap');
+      if (backpack.empty) return this.#wiggle($('pack-button'), 'nope'); // nothing in there yet
+      this.togglePack();
+    });
+    this.everPacked = !backpack.empty || school.learned > 0;
+    this.showPack(backpack);
+    this.refreshTricks(school);
+  }
+
+  togglePack(open = $('pack').hidden) {
+    if (!this.backpack || (open && this.backpack.empty)) open = false;
+    $('pack').hidden = !open;
+    $('pack-button').setAttribute('aria-expanded', open);
+    if (open) this.toggleBook(false);
+  }
+
+  get packOpen() {
+    return !$('pack').hidden;
+  }
+
+  /** The button, and what's inside: one button for each kind of snack, with how many. */
+  showPack(backpack) {
+    const n = backpack.items.length;
+    $('pack-button').hidden = !this.everPacked;
+    $('pack-button').classList.toggle('empty', n === 0);
+    $('pack-button').querySelector('.count').textContent = n || '';
+    $('pack-button').setAttribute('aria-label', `Backpack, ${n} snacks`);
+    $('pack').replaceChildren(...SNACKS.filter((k) => backpack.count(k) > 0).map((kind) => {
+      const b = document.createElement('button'), img = new Image(), count = document.createElement('span');
+      img.src = this.pictures[kind];
+      img.alt = '';
+      count.className = 'count';
+      count.textContent = backpack.count(kind);
+      b.setAttribute('aria-label', kind === 'steak' ? 'A steak' : 'A dog biscuit');
+      b.append(img, count);
+      b.addEventListener('click', () => {
+        this.sound.play('tap');
+        this.togglePack(false);
+        this.onSnack?.(kind);
+      });
+      return b;
+    }));
+    if (n === 0) this.togglePack(false);
+  }
+
+  /** Picked up: it flies from `from` (on screen) into the backpack. */
+  collect(kind, from, backpack) {
+    this.everPacked = true;
+    $('pack-button').hidden = false;
+    this.#fly(this.pictures[kind], from, $('pack-button'), () => {
+      this.showPack(backpack);
+      this.#wiggle($('pack-button'), 'bump');
+    });
+  }
+
+  /** The tricks page: each it knows, the one it's learning (with a dot for every snack it takes), and the rest still to come. */
+  refreshTricks(school, fresh = null) {
+    const next = school.next;
+    $('book-tricks').replaceChildren(...LESSONS.map(([trick, snacks]) => {
+      const li = document.createElement('li'), img = new Image();
+      img.src = this.pictures[`trick_${trick}`];
+      const known = school.knows(trick), learning = next?.trick === trick;
+      li.className = known ? 'got' : learning ? 'learning' : 'locked';
+      img.alt = known ? trick : 'Not learned yet';
+      li.append(img);
+      if (learning) {
+        const dots = document.createElement('div');
+        dots.className = 'dots';
+        for (let i = 0; i < snacks; i++) dots.append(Object.assign(document.createElement('i'), { className: i < next.had ? 'had' : '' }));
+        li.append(dots);
+      }
+      return li;
+    }));
+    if (fresh) {
+      $('tab-tricks').classList.add('new');
+      this.#wiggle($('book-button'), 'new');
+    }
+  }
+
+  #wiggle(el, how) {
+    el.classList.remove(how);
+    void el.offsetWidth;
+    el.classList.add(how);
+    setTimeout(() => el.classList.remove(how), 600);
+  }
+
+  /** A picture flying across the screen, from [x, y] to the middle of `to`. */
+  #fly(src, [x, y], to, done) {
+    const end = to.getBoundingClientRect(), img = new Image();
+    img.src = src;
+    img.alt = '';
+    img.className = 'flying';
+    img.style.left = `${x}px`;
+    img.style.top = `${y}px`;
+    document.body.append(img);
+    const dx = end.left + end.width / 2 - x, dy = end.top + end.height / 2 - y;
+    const flight = img.animate(
+      [{ transform: 'translate(-50%, -50%) scale(.7)' }, { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 70}px)) scale(1.15)` }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.4)` }],
+      { duration: 800, easing: 'ease-in-out' },
+    );
+    let landed = false;
+    const land = () => {
+      if (landed) return;
+      landed = true;
+      img.remove();
+      done?.();
+    };
+    flight.onfinish = land;
+    setTimeout(land, 1000); // even if the page was hidden and the animation never ran
   }
 
   think(items, seconds = 3.6, { quietly = false } = {}) {

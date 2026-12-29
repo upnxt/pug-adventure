@@ -253,7 +253,10 @@ export class Street extends Place {
     const heading = board.object.rotation.y;
     this.surfing = true;
     const skate = new Skater({ pug, board: board.object, place: this, game: this.game, heading });
-    const to = pug.rotation.y + wrap(heading - (skate.side * Math.PI) / 2 - pug.rotation.y);
+    // Only a pug that has learned to stand on its hind legs can ride standing up, and steer.
+    // Any other pug crouches on all fours and rolls wherever the board goes: straight into the bins
+    skate.wild = !this.game.school.knows('stand');
+    const to = pug.rotation.y + wrap(heading - (skate.wild ? 0 : (skate.side * Math.PI) / 2) - pug.rotation.y);
     const start = pug.position.clone(), facing = pug.rotation.y;
     await this.#job(0.5, (u) => {
       const ground = this.heightAt(board.x, board.z);
@@ -261,7 +264,7 @@ export class Street extends Place {
       pug.rotation.y = lerp(facing, to, u);
     });
     this.#gearUp();
-    pug.upright = skate.side;
+    pug.upright = skate.wild ? 0 : skate.side;
     pug.surfing = 1;
     sound.play('thud', { volume: 0.5, pitch: 1.6 });
     sound.music('skate'); // turn it up
@@ -306,7 +309,7 @@ export class Street extends Place {
 
   /** Where the player is pointing, or null to coast. Called all the time while riding. */
   steer(target) {
-    if (this.skate) this.skate.target = target;
+    if (this.skate && !this.skate.wild) this.skate.target = target;
   }
 
   /** Somewhere this pug's skateboard can go: the sidewalk and the road, but not over the other pug. */
@@ -322,6 +325,11 @@ export class Street extends Place {
   #skateAlong(dt) {
     const { sound, walker, story } = this.game;
     const s = this.skate;
+    if (s.wild) { // aimed past the nearest bin, so it never slows down before it gets there
+      const bin = this.bins.reduce((a, b) => (Math.hypot(s.x - b.position.x, s.z - b.position.z) < Math.hypot(s.x - a.position.x, s.z - a.position.z) ? b : a));
+      const dx = bin.position.x - s.x, dz = bin.position.z - s.z, far = Math.hypot(dx, dz) || 1;
+      s.target = { x: bin.position.x + (dx / far) * 2, z: bin.position.z + (dz / far) * 2 };
+    }
     const top = 6.2 * Math.min(1.4, walker.boost);
     let wx = 0, wz = 0;
     if (s.target) {
@@ -331,8 +339,9 @@ export class Street extends Place {
     }
     s.push(dt, wx, wz, s.target ? 3.2 : 1.1);
 
-    // The bins are just asking for it
-    if (!story.did.has('fishDown') && s.speed > 1.1 && this.bins.some((b) => Math.hypot(s.x - b.position.x, s.z - b.position.z) < 1.15)) return void this.#wipeOut();
+    // The bins are just asking for it, and a pug that can't steer always finds them
+    const near = this.bins.some((b) => Math.hypot(s.x - b.position.x, s.z - b.position.z) < 1.15);
+    if (near && (s.wild ? s.speed > 0.6 : !story.did.has('fishDown') && s.speed > 1.1)) return void this.#wipeOut();
 
     s.roll(dt);
     sound.loop('roll', s.air > 0 || s.speed < 0.2 ? 0 : 0.2 + 0.8 * Math.min(1, s.speed / 6));
@@ -379,7 +388,8 @@ export class Street extends Place {
     const { pug, sound, hud, found, setScripted } = this.game;
     this.skate.vx = this.skate.vz = 0;
     const spot = this.#stepOff(), from = pug.position.clone();
-    this.#crash();
+    if (!this.game.story.did.has('fishDown')) this.#crash();
+    else this.#bump(); // they're already over
     await pug.perform('tumble', {
       onProgress: (t) => {
         const u = Math.min(1, t * 1.7);
@@ -407,6 +417,15 @@ export class Street extends Place {
     sound.play('pop');
     sound.play('sticker');
     fx.sparks.emit(22, pug.position.clone().setY(1.25), new THREE.Vector3(0, 1.4, 0), { wild: 3, life: 0.7 });
+  }
+
+  /** Into the bins again, when they're already lying in the road. */
+  #bump() {
+    const { fx, sound } = this.game;
+    sound.play('crash', { volume: 0.6 });
+    this.shake = 0.6;
+    this.shades.rotation.x = 0.2;
+    fx.dust.emit(24, this.game.pug.position.clone().setY(0.6), new THREE.Vector3(0.8, 1.4, 0), { wild: 2.6, life: 0.7 });
   }
 
   #crash() {

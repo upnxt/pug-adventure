@@ -5,6 +5,8 @@ body { color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-
 [hidden] { display: none !important; }
 img { -webkit-user-drag: none; }
 svg { display: block; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+svg .head { fill: var(--ink); stroke-width: 2.5; } /* an arrowhead, solid */
+.choices svg .head { fill: var(--paper); stroke: var(--paper); }
 
 #stage { display: block; width: 100%; height: 100%; touch-action: none; }
 #news { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -90,11 +92,11 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
   position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 80px); right: max(16px, env(safe-area-inset-right)); width: min(360px, calc(100vw - 32px));
   max-height: calc(100vh - 210px); overflow: auto; padding: 14px; border-radius: 28px; background: var(--paper);
 }
-#book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } /* minmax: never wider than a quarter, whatever size the pictures are */
 #book ul + ul { margin-top: 14px; padding-top: 14px; border-top: 4px dotted #eadcc6; }
-#book li { aspect-ratio: 1; border-radius: 20px; padding: 7px; background: #f5ead6; }
+#book li { aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: 20px; padding: 7px; background: #f5ead6; }
 #book li.got { background: color-mix(in srgb, var(--smell) 34%, var(--paper)); }
-#book li img { width: 100%; height: 100%; display: block; }
+#book li img { width: 100%; height: 100%; min-width: 0; object-fit: contain; display: block; }
 .flying { position: fixed; width: 72px; height: 72px; pointer-events: none; }
 
 #sniff { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; margin-left: -44px; width: 88px; height: 88px; border-radius: 50%; }
@@ -138,6 +140,38 @@ dialog::backdrop { background: rgb(58 47 44 / .45); }
 #locked-worlds img { width: 100%; aspect-ratio: 1; display: block; filter: saturate(.45) brightness(.92); }
 .choices .ask { width: 66px; height: 66px; background: #6d7f95; }
 .choices .ask svg { width: 38px; }
+
+/* The notebook's two tabs: smells, and tricks */
+#book .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+#book .tabs button { flex: 1; height: 52px; border-radius: 18px; background: #eadcc6; }
+#book .tabs button[aria-selected="true"] { background: #8fc3dd; }
+#book .tabs svg { width: 32px; }
+#book .tabs .paw { fill: var(--ink); stroke: none; }
+#tab-tricks-pic { width: 44px; height: 44px; }
+#tab-tricks.new { animation: gulp .5s 3; }
+#book-tricks { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+#book-tricks li { aspect-ratio: auto; display: grid; gap: 4px; justify-items: center; }
+#book-tricks li img { aspect-ratio: 1; height: auto; }
+#book-tricks li.got { background: #cfe6f2; }
+#book-tricks li.locked img { opacity: .45; }
+#book-tricks .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+#book-tricks .dots i { width: 9px; height: 9px; border-radius: 50%; background: #d8c9b0; }
+#book-tricks .dots i.had { background: #e9a23b; }
+
+/* The backpack */
+#pack-button { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); width: 76px; height: 76px; border-radius: 50%; }
+#pack-button svg { width: 48px; }
+#pack-button .bag { fill: #e9a23b; }
+#pack-button .pocket { fill: #f4c56e; }
+#pack-button .count { position: absolute; top: -2px; right: -2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: var(--red); color: var(--paper); font: 700 17px/28px system-ui, sans-serif; }
+#pack-button .count:empty { display: none; }
+#pack-button.empty svg { opacity: .55; }
+#pack-button.bump { animation: gulp .5s; }
+#pack-button.nope { animation: nope .4s; }
+#pack { position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 88px); left: max(16px, env(safe-area-inset-left)); display: flex; gap: 10px; padding: 12px; border-radius: 26px; background: var(--paper); }
+#pack button { position: relative; width: 84px; height: 84px; border-radius: 20px; background: #f5ead6; }
+#pack button img { width: 70px; height: 70px; }
+#pack button .count { position: absolute; bottom: 4px; right: 6px; font: 700 18px system-ui, sans-serif; }
 
 /* For grown-ups */
 

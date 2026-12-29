@@ -91,8 +91,13 @@ export class Skater {
     board.position.set(this.x, y, this.z);
     board.rotation.set(0, this.heading, 0.35 * hop, 'YZX');
     pug.position.set(this.x, y + this.deck + 0.006 * Math.sin(this.moved * 9), this.z);
-    pug.rotation.y += wrap(this.heading - (this.side * Math.PI) / 2 - pug.rotation.y) * (1 - Math.exp(-12 * dt));
-    pug.upright = damp(pug.upright, this.side, 10, dt) || 0.01;
+    if (this.wild) { // crouched on all fours, facing the way it's going
+      pug.rotation.y += wrap(this.heading - pug.rotation.y) * (1 - Math.exp(-12 * dt));
+      pug.upright = 0;
+    } else { // standing side-on, like a proper skater
+      pug.rotation.y += wrap(this.heading - (this.side * Math.PI) / 2 - pug.rotation.y) * (1 - Math.exp(-12 * dt));
+      pug.upright = damp(pug.upright, this.side, 10, dt) || 0.01;
+    }
     pug.wind = Math.min(1, speed / 6);
     if (Math.random() < speed * 0.05 * size && this.air <= 0) {
       const back = 0.6 * size;

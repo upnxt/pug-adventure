@@ -5,7 +5,7 @@ const REACH = 12; // how far off to each side it starts and ends
 const FIRST = [25, 40];
 const AFTER = [45, 80];
 const ORDINARY = 3; // planes before each golden one
-const TREATS = 7;
+const TREATS = 3;
 const pick = ([a, b]) => a + Math.random() * (b - a);
 
 /**

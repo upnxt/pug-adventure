@@ -38,7 +38,8 @@ export function unpack(text, places) {
   const did = list(data.did);
   let wearing = WORN.includes(data.wearing) ? data.wearing : null;
   if (/wool/.test(wearing) && !did.includes('woolly')) wearing = null; // it was about to fall off
-  return { place: data.place, at, found: list(data.found).filter((id) => Object.hasOwn(SMELLS, id)), did, sniffed: data.sniffed === true, followed: data.followed === true, wearing };
+  // The backpack and the tricks are checked by whoever restores them
+  return { place: data.place, at, found: list(data.found).filter((id) => Object.hasOwn(SMELLS, id)), did, sniffed: data.sniffed === true, followed: data.followed === true, wearing, ...(data.pack !== undefined && { pack: data.pack }), ...(data.school !== undefined && { school: data.school }) };
 }
 
 export class Save {

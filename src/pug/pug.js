@@ -3,12 +3,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { coat, paint, soil } from './coat.js';
 import { Tickle } from './tickle.js';
 import {
-  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, emptyPose, idle, sleep, surf, surfStanding, swim, trot, wagSpeed, zoom, gaitFor, clamp01, smooth,
+  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, dreamRun, emptyPose, idle, sleep, surf, surfStanding, swim, trot, wagSpeed, zoom, gaitFor, clamp01, smooth,
 } from './motions.js';
 
 const HEAD_AT = new THREE.Vector3(0.375, 0.79, 0); // top of the neck, where head.glb's origin goes
 const NOSE_AT = new THREE.Vector3(0.376, 0.068, 0);
 const SPINE = 0.5, FLAT = 0.31; // height of its middle, standing and lying on its back
+const SIDE_DROP = 0.27; // how much lower its middle is lying on its side than mid-roll
+const ROLLED = { belly: 0, side: 0.5, back: 1 }; // how far over, for each way of sleeping
+/** Mostly on its back, legs in the air; sometimes on its side, dreaming; now and then curled on its belly. */
+const pickSleep = (not = null) => {
+  const ways = [['back', 0.55], ['side', 0.3], ['belly', 0.15]].filter(([w]) => w !== not);
+  let r = Math.random() * ways.reduce((sum, [, odds]) => sum + odds, 0);
+  return ways.find(([, odds]) => (r -= odds) < 0)?.[0] ?? ways[0][0];
+};
+const turnAfter = () => 24 + Math.random() * 14; // seconds
 const CROUCH = 0.022; // straight legs can't step, so the pug always stands slightly bent
 const SPRAY_AT = SNEEZE_AT + 0.035; // once the head is on its way down
 
@@ -175,11 +184,17 @@ export class Pug extends THREE.Group {
     return this.action !== null || this.drowse > 0.2;
   }
 
-  /** Lie down and snore, until wake(). */
-  sleep(how = 'belly') {
+  /**
+   * Lie down and snore, until wake(). how: 'belly', 'side' (and dream of running) or 'back'.
+   * Left alone, it turns over into another of them every half a minute or so.
+   * mayRoll says whether it's free to roll over just now (not with a squirrel on its back).
+   */
+  sleep(how = pickSleep(), { mayRoll = () => true } = {}) {
     if (this.busy || this.asleep) return;
-    this.asleep = how;
+    this.asleep = mayRoll() ? how : 'belly';
     this.slept = 0;
+    this.mayRoll = mayRoll;
+    this.turnAt = turnAfter();
   }
 
   wake() {
@@ -194,6 +209,12 @@ export class Pug extends THREE.Group {
    */
   perform(name, { strength = 0, onProgress = null } = {}) {
     return new Promise((done) => this.queue.push({ name, t: 0, strength, onProgress, done }));
+  }
+
+  /** Held part way through something from ACTIONS, for a picture of it. pose(null) lets go. */
+  pose(name, t = 0) {
+    this.action = name ? { name, t } : null;
+    this.update(0);
   }
 
   /** Sniff at something. Strong smells (towards 1) end in a sneeze. */
@@ -336,13 +357,26 @@ export class Pug extends THREE.Group {
   }
 
   #snooze(pose, dt) {
-    const down = this.asleep ? 1 : 0, onBack = this.asleep === 'back' && this.slept > 2.2 ? 1 : 0;
+    const down = this.asleep ? 1 : 0;
+    // Lies down on its belly first, then rolls over, slowly, to wherever it's comfiest
+    const lying = this.slept > 2.2 ? ROLLED[this.asleep] ?? 0 : 0;
     this.drowse = THREE.MathUtils.damp(this.drowse, down, down ? 2.6 : 8, dt);
-    this.flop = THREE.MathUtils.damp(this.flop, onBack, onBack ? 3.2 : 9, dt);
+    this.flop = THREE.MathUtils.damp(this.flop, lying, down ? 1.6 : 9, dt);
     if (this.drowse < 0.003 && !down) this.drowse = this.flop = 0;
     if (this.asleep) {
       const beat = (t) => Math.floor(t / SNORE_SECONDS), before = this.slept;
       this.slept += dt;
+      // Every so often, a sleepy grunt and a turn into another position
+      if (this.slept > this.turnAt) {
+        this.turnAt = this.slept + turnAfter();
+        const next = this.mayRoll?.() === false ? 'belly' : pickSleep(this.asleep);
+        if (next !== this.asleep) {
+          this.asleep = next;
+          this.onCue('snort', 0.45);
+        }
+      }
+      // A little whimper as the dream gets going
+      if (this.asleep === 'side' && this.flop > 0.4 && dreamRun(before) < 0.5 && dreamRun(this.slept) >= 0.5) this.onCue('whine', 0.25);
       if (before > 1.5) {
         if (beat(this.slept) !== beat(before)) this.onCue('snoreIn', 1);
         if (beat(this.slept + SNORE_SECONDS / 2) !== beat(before + SNORE_SECONDS / 2)) this.onCue('snoreOut', 1);
@@ -354,7 +388,8 @@ export class Pug extends THREE.Group {
     const over = Math.max(this.flop, this.action ? ACTIONS[this.action.name].over?.(this.action.t) ?? 0 : 0);
     const roll = Math.PI * over;
     this.rig.rotation.x = roll;
-    this.rig.position.set(0, THREE.MathUtils.lerp(SPINE, FLAT, over) + 0.16 * Math.sin(roll) - SPINE * Math.cos(roll), SPINE * -Math.sin(roll));
+    // Halfway over it lies on its side, far lower than its back is high
+    this.rig.position.set(0, THREE.MathUtils.lerp(SPINE, FLAT, over) + 0.16 * Math.sin(roll) - SPINE * Math.cos(roll) - SIDE_DROP * Math.sin(roll) ** 2, SPINE * -Math.sin(roll));
 
     // A bubble at the nose, bigger with every breath out
     const u = (this.slept % SNORE_SECONDS) / SNORE_SECONDS;

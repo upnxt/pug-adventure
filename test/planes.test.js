@@ -17,7 +17,7 @@ test('every fourth plane is golden, and only that one drops treats', () => {
     do planes.update(1 / 30, true, new Vector3()); while (planes.t !== null);
   }
   assert.deepEqual(log, ['plain', 'plain', 'plain', 'golden', 'plain', 'plain', 'plain', 'golden']);
-  assert.equal(drops, 14);
+  assert.equal(drops, 6); // three biscuits each
   assert.equal(planes.golden.visible, false);
 });
 

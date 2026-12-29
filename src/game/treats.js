@@ -6,14 +6,14 @@ const BOOST = 10; // seconds of zoomies in each treat
 const MOST = 25; // however many it eats
 export const ZOOM = 1.85; // how much faster
 
-/** Dog biscuits from the sky. Run over one to eat it, and the pug gets the zoomies. */
+/** Dog biscuits from the sky. Run over one and it goes in the backpack, for a trick later (and the zoomies after). */
 export class Treats extends THREE.Group {
   left = 0; // seconds of speed still to go
   #bits = [];
 
-  constructor(model, { pug, sound, fx, goTo }) {
+  constructor(model, { pug, sound, fx, goTo, onCollect }) {
     super();
-    Object.assign(this, { model, pug, sound, fx, goTo });
+    Object.assign(this, { model, pug, sound, fx, goTo, onCollect });
   }
 
   get zooming() {
@@ -47,15 +47,20 @@ export class Treats extends THREE.Group {
     this.sound.play('pop', { pitch: 1.3 });
   }
 
-  #eat(bit) {
-    const { pug, sound, fx } = this;
+  #pickUp(bit) {
+    const { pug, fx } = this;
     this.#drop(bit);
-    this.left = Math.min(MOST, this.left + BOOST);
-    sound.play('munch');
-    sound.play('sticker');
-    fx.crumbs.emit(12, bit.to.clone().setY(bit.to.y + 0.2), new THREE.Vector3(0, 1.8, 0), { wild: 2.4, life: 0.7, color: '#e3a152' });
-    fx.sparks.emit(16, pug.position.clone().setY(0.8), new THREE.Vector3(0, 1.4, 0), { wild: 2.6, life: 0.7 });
+    fx.sparks.emit(10, bit.to.clone().setY(bit.to.y + 0.3), new THREE.Vector3(0, 1.4, 0), { wild: 2, life: 0.6 });
     pug.excite(0.12);
+    this.onCollect?.(bit.object.position.clone());
+  }
+
+  /** Eaten after a trick: off it goes, faster than ever. */
+  boost() {
+    const { pug, sound, fx } = this;
+    this.left = Math.min(MOST, this.left + BOOST);
+    sound.play('sticker');
+    fx.sparks.emit(16, pug.position.clone().setY(0.8), new THREE.Vector3(0, 1.4, 0), { wild: 2.6, life: 0.7 });
   }
 
   #drop(bit) {
@@ -95,7 +100,7 @@ export class Treats extends THREE.Group {
           continue;
         }
       }
-      if (b.t > 0.95 && !pug.held && Math.hypot(pug.position.x - b.to.x, pug.position.z - b.to.z) < BITE) this.#eat(b);
+      if (b.t > 0.95 && !pug.held && Math.hypot(pug.position.x - b.to.x, pug.position.z - b.to.z) < BITE) this.#pickUp(b);
     }
 
     // Golden dust behind a pug in a hurry

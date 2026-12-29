@@ -399,14 +399,34 @@ function barkAtPlane(p, t) {
 
 export const SNORE_SECONDS = 3.6; // in and out
 
+/** How dreamy a pug asleep on its side is: now and then its paws run after something. */
+export const dreamRun = (t) => smooth(0.45, 0.8, sin(t * 0.42 + 1) * sin(t * 0.17 + 2));
+
 /**
- * Fast asleep. w: how far down, 0 to 1. flop: 0 on its belly, 1 on its back
- * with its legs in the air. t counts from when it lay down.
+ * Fast asleep. w: how far down, 0 to 1. flop: how far over it has rolled: 0 on its
+ * belly, a half on its side, 1 on its back with its legs in the air. t counts from
+ * when it lay down.
  */
 export function sleep(p, t, w, flop) {
   const u = (t % SNORE_SECONDS) / SNORE_SECONDS;
   const full = smooth(0, 0.42, u) * (1 - smooth(0.5, 0.95, u)); // lungs
-  const belly = (1 - flop) * w, back = flop * w;
+  // Rolling from belly to back goes by way of its side
+  const belly = max(0, 1 - 2 * flop) * w, side = (1 - Math.abs(2 * flop - 1)) * w, back = max(0, 2 * flop - 1) * w;
+
+  // Side: stretched right out, cheek on the ground, legs loose... and then off it goes, running in its sleep
+  const run = dreamRun(t) * side;
+  p.neckPitch += (-0.3 + 0.03 * full) * side;
+  p.headPitch += 0.12 * side;
+  p.earsOut += 0.7 * side;
+  p.jaw += 0.06 * side;
+  p.tongue += 0.4 * side;
+  for (const [leg, x, y, phase] of [['FL', 0.12, 0.05, 0], ['FR', 0.07, 0.02, PI], ['BL', -0.1, 0.05, PI / 2], ['BR', -0.05, 0.02, 1.5 * PI]]) {
+    p.feet[leg][0] += x * side + 0.1 * sin(t * 15 + phase) * run;
+    p.feet[leg][1] += y * side + 0.045 * cos(t * 15 + phase) * run;
+  }
+  p.earsBack += 0.3 * sin(t * 15) * run;
+  p.nose += 0.5 * run * Math.abs(sin(t * 7));
+  p.tailWag += 0.6 * sin(t * 10) * run;
   p.breath += (1 + 5 * full) * w;
   p.squint += 2 * w;
   p.nose += 0.8 * full * w;

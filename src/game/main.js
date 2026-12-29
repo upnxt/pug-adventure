@@ -20,7 +20,8 @@ import { BLUE, YELLOW, makeBaby } from './puppy.js';
 import { Save, drawer, pack, KEY } from './save.js';
 import { keepSafe, startPhone } from './phone.js';
 import { Unlock, KEY as UNLOCKED } from './unlock.js';
-import { Tricks } from './tricks.js';
+import { School } from './tricks.js';
+import { Backpack } from './backpack.js';
 import { Shops } from './shops.js';
 import { SMELLS, Story } from './story.js';
 import { Squirrel } from './squirrel.js';
@@ -73,8 +74,11 @@ const fx = {
 scene.add(trails, ...Object.values(fx));
 const hud = new Hud({ pictures, pug, sound, onSniff: () => bigSniff(), onRestart: () => startOver() });
 
+// Snacks for later, and the tricks they teach
+const backpack = new Backpack(), school = new School();
+
 // What places can use to make things happen
-const game = { pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+const game = { school, collect: (kind, at) => collect(kind, at), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 let place = null;
@@ -90,7 +94,7 @@ squirrel.onLeave = () => hud.think(['squirrel', 'heart'], 3);
 scene.add(squirrel);
 game.squirrel = squirrel;
 
-const treats = new Treats(kit.getObjectByName('treat'), { pug, sound, fx, goTo: (p) => walkTo(p) });
+const treats = new Treats(kit.getObjectByName('treat'), { pug, sound, fx, goTo: (p) => walkTo(p), onCollect: (at) => collect('treat', at) });
 const planes = new Planes({ plain: kit.getObjectByName('plane').clone(), golden: kit.getObjectByName('goldplane').clone() }, {
   sound,
   onPlane: () => hatePlane(),
@@ -214,23 +218,38 @@ async function walkTo(point) {
   walker.goTo(point);
 }
 
-/** Five pats and it does a trick, then looks very pleased with itself. */
-const tricks = new Tricks();
+// --- Snacks and tricks -----------------------------------------------------------
+
+/** Into the backpack it goes, flying there from where it was. */
+function collect(kind, at) {
+  backpack.add(kind);
+  sound.play('pop', { pitch: 1.25 });
+  hud.collect(kind, toScreen(at), backpack);
+  remember();
+}
+
+/** A snack out of the backpack: a trick for it (sometimes a brand new one), and then it's eaten. */
 let tricking = false;
-async function showOff(trick) {
+async function giveSnack(kind) {
+  if (tricking || scripted || pug.swimming > 0 || place.riding || !backpack.take(kind)) return;
   tricking = true;
+  hud.showPack(backpack);
   try {
-    await doTrick(trick);
+    await showOff(kind);
   } finally {
     tricking = false;
+    remember();
   }
 }
 
-async function doTrick(trick) {
-  const mine = ++order;
+async function showOff(kind) {
+  ++order;
   game.heading = null;
   errand = false;
   walker.stop();
+  pug.wake();
+  const { trick, learned } = school.feed();
+  hud.think([kind], 1.8, { quietly: true }); // ooh, what's that
   pug.excite(0.6);
   // Turned a little to one side of whoever's watching, so a lifted paw isn't hidden behind its chest
   // (a paw held out reads best from one side, a paw waved up high from the other)
@@ -238,10 +257,33 @@ async function doTrick(trick) {
     const toward = Math.atan2(VIEW.x, VIEW.z) + (trick === 'wave' ? 0.6 : -0.6);
     const look = { x: pug.position.x + Math.sin(toward), z: pug.position.z + Math.cos(toward) };
     await Promise.race([walker.face(look), new Promise((ok) => setTimeout(ok, 1200))]);
-    if (order !== mine) return; // they sent it somewhere else meanwhile
   }
-  await pug.perform(trick);
-  if (!scripted) hud.think(['heart'], 2.4);
+  if (learned) { // something new!
+    sound.play('found');
+    fx.sparks.emit(26, pug.position.clone().setY(1), new THREE.Vector3(0, 1.6, 0), { wild: 3, life: 0.8 });
+  }
+  if (trick) await pug.perform(trick);
+  await eatSnack(kind);
+  hud.refreshTricks(school, learned ? trick : null);
+  if (kind === 'treat') treats.boost(); // and a biscuit still gives you the zoomies
+  if (!scripted) hud.think(learned ? [`trick_${trick}`, 'heart'] : ['heart'], learned ? 3.4 : 2.4);
+}
+
+/** Put down in front of it, and gone in a few bites. */
+async function eatSnack(kind) {
+  const food = kit.getObjectByName(kind).clone();
+  for (const part of food.children) if (/_bite\d$/.test(part.name)) part.visible = /_bite0$/.test(part.name);
+  const size = kind === 'steak' ? 1.15 : 1.35;
+  food.scale.setScalar(size);
+  const at = pug.localToWorld(new THREE.Vector3(0.62, 0, 0));
+  food.position.set(at.x, place.surfaceAt(at.x, at.z) + 0.02, at.z);
+  food.rotation.y = pug.rotation.y + Math.PI / 2;
+  scene.add(food);
+  sound.play('plop', { volume: 0.5 });
+  await pug.perform('eat', {
+    onProgress: (t) => (kind === 'steak' ? place.eat(food, t, { crumbs: ['#994a33', '#e57a73'] }) : food.scale.setScalar(Math.max(0.001, size * (1 - t * 1.4)))),
+  });
+  scene.remove(food);
 }
 
 async function bigSniff() {
@@ -445,6 +487,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   touch = null;
   hud.toggleBook(false);
+  hud.togglePack(false);
   if (!e.isPrimary || e.button !== 0) return;
   endPress();
   press = { on: under(e), timer: 0, x: e.clientX, y: e.clientY, looking: false };
@@ -474,10 +517,7 @@ canvas.addEventListener('pointerup', async () => {
   } else if (on.pug) {
     pug.excite(0.35);
     sound.play('snort');
-    // Every pat counts (a sneeze in the middle doesn't spoil it), except while it's already showing off
-    const trick = scripted || pug.swimming > 0 || tricking ? null : tricks.tap(performance.now() / 1000);
-    if (trick) showOff(trick);
-    else if (!scripted) hud.think(story.thought);
+    if (!scripted) hud.think(story.thought);
   } else if (on.thing) {
     sound.play('tap', { volume: 0.6 });
     visit(on.thing);
@@ -604,12 +644,14 @@ let saveIn = 0;
 function remember() {
   if (scripted || place.lifted) return;
   const { position, rotation, wearing } = pug;
-  save.write(pack(story, { x: position.x, z: position.z, turn: rotation.y, wearing }));
+  save.write({ ...pack(story, { x: position.x, z: position.z, turn: rotation.y, wearing }), pack: backpack.save(), school: school.save() });
 }
 
 function pickUp() {
   const was = save.read(Object.keys(places));
   if (!was) return arrive('yard', 'home');
+  backpack.restore(was.pack);
+  school.restore(was.school);
   for (const id of was.found) story.found.add(id);
   for (const thing of was.did) story.did.add(thing);
   Object.assign(story, { place: was.place, sniffed: was.sniffed, followed: was.followed || was.found.length > 0 });
@@ -629,9 +671,10 @@ async function startOver() {
 }
 
 pickUp();
+hud.offerPack(backpack, school, (kind) => giveSnack(kind));
 addEventListener('pagehide', remember);
 addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
-startPhone({ remember, closeBook: () => hud.toggleBook(false), bookOpen: () => !document.getElementById('book').hidden });
+startPhone({ remember, closeBook: () => (hud.toggleBook(false), hud.togglePack(false)), bookOpen: () => !document.getElementById('book').hidden || hud.packOpen });
 
 const spot = new THREE.Vector3();
 const toScreen = (at) => {
@@ -677,7 +720,7 @@ function nap(dt) {
   if (untouched < SLEEPY) return;
   untouched = 0;
   dreaming = 0;
-  pug.sleep(Math.random() < 0.4 && !squirrel.riding ? 'back' : 'belly'); // never on top of a friend
+  pug.sleep(undefined, { mayRoll: () => !squirrel.riding }); // never rolls on top of a friend
 }
 
 /** Only worth having when we can see it, so only made then. */
@@ -779,5 +822,5 @@ renderer.setAnimationLoop((now) => {
 
 if (import.meta.env.DEV) {
   const { playtest } = await import('./playtest.js');
-  window.__game = playtest({ ...game, chase, planes, treats, trails, camera, eyes, seeThroughEyes, THREE, frame, visit, walkTo, toScreen, places, get place() { return place; }, hold: () => renderer.setAnimationLoop(null) });
+  window.__game = playtest({ ...game, backpack, giveSnack, chase, planes, treats, trails, camera, eyes, seeThroughEyes, THREE, frame, visit, walkTo, toScreen, places, get place() { return place; }, hold: () => renderer.setAnimationLoop(null) });
 }

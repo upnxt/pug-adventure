@@ -8,7 +8,7 @@ const DOOR = { x: -5.1, z: 1.5 };
 const FENCE_Z = -5.6;
 const GAP_X = 4.5;
 const SPRAY_REACH = 1.75;
-const STEAKS = 5;
+const STEAKS = 3;
 const FLIGHT = 0.9; // seconds from grill to grass
 
 const THINGS = {
@@ -42,7 +42,7 @@ export class Yard extends Place {
   arrived() {
     this.puppy.tuckIn();
   }
-  steaks = []; // out of the grill and not eaten yet
+  steaks = []; // out of the grill and not picked up yet
   lid = 0; // how far up it is, 0 to 1
   wet = 0;
   squeaking = 0;
@@ -98,7 +98,7 @@ export class Yard extends Place {
       const { pug, found, hud } = this.game;
       await pug.sniff(0.5);
       const isNew = found('barbecue');
-      if (this.steaks.length) { // finish those first
+      if (this.steaks.length) { // pick those up first
         hud.think(['steak', 'heart'], 2.5);
         return;
       }
@@ -108,7 +108,7 @@ export class Yard extends Place {
       setTimeout(() => hud.think(['steak', 'heart'], 3), isNew ? 900 : 0);
     },
 
-    ...Object.fromEntries(Array.from({ length: STEAKS }, (_, i) => [`steak${i}`, () => this.#eatSteak(`steak${i}`)])),
+    ...Object.fromEntries(Array.from({ length: STEAKS }, (_, i) => [`steak${i}`, () => this.#pickUpSteak(`steak${i}`)])),
 
     tree: async () => {
       const { pug, squirrel, found, hud } = this.game;
@@ -201,7 +201,7 @@ export class Yard extends Place {
         const clear = (q, far) => Math.hypot(q.x - p.x, q.z - p.z) > far;
         if (this.paths.free(p.x, p.z) && clear(pug.position, 0.8) && spots.every((s) => clear(s, tries < 200 ? 1.25 : 0.9)) && Object.values(this.things).every((t) => !t.hit.parent || clear(t, 1.1))) to = p;
       }
-      to ??= { x: x + (i - 2) * 0.95, z: z + 2.4 };
+      to ??= { x: x + (i - 1) * 0.95, z: z + 2.4 };
       spots.push(to);
     }
     spots.forEach((to, i) => {
@@ -259,18 +259,20 @@ export class Yard extends Place {
     }
   }
 
-  async #eatSteak(id) {
-    const { pug, hud, celebrate } = this.game;
+  /** Not for now: into the backpack, to do tricks for later. */
+  async #pickUpSteak(id) {
+    const { pug, hud, celebrate, collect } = this.game;
     const steak = this.steaks.find((s) => s.id === id && s.landed);
     if (!steak || steak.eaten) return; // gone while this tap was waiting
     steak.eaten = true;
     this.retire(id);
-    await pug.perform('eat', { onProgress: (t) => this.eat(steak.object, t, { crumbs: ['#994a33', '#e57a73'] }) });
+    await pug.perform('reachDown');
+    collect('steak', steak.object.getWorldPosition(new THREE.Vector3()));
     this.remove(steak.object);
     this.steaks = this.steaks.filter((s) => s !== steak);
     pug.excite(0.15);
     if (this.steaks.length) return;
-    hud.think(['pug', 'heart'], 2.5); // full up
+    hud.think(['steak', 'heart'], 2.5); // all three!
     await celebrate();
   }
 
