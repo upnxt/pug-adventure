@@ -123,10 +123,9 @@ export class Hud {
     const ids = Object.keys(SMELLS);
     $('book-button').style.setProperty('--full', `${(story.found.size / ids.length) * 360}deg`);
     $('book-button').setAttribute('aria-label', `Nose Book, ${story.found.size} of ${ids.length} smells`);
-    // Where the pug is now comes first
+    // Always in the order you get to them: the yard first, home last
     const book = this.#pages();
-    if (this.opensAt !== story.place) $('book-smells').prepend(...[story.place, ...PLACES.filter((p) => p !== story.place)].map((p) => book.get(p).page));
-    this.opensAt = story.place;
+    if (!$('book-smells').children.length) $('book-smells').append(...PLACES.map((p) => book.get(p).page));
     for (const { stickers } of book.values()) {
       for (const [id, li] of stickers) {
         const got = story.found.has(id);
