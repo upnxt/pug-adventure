@@ -154,6 +154,7 @@ dialog::backdrop { background: rgb(58 47 44 / .45); }
 #book-tricks li img { aspect-ratio: 1; height: auto; }
 #book-tricks li.got { background: #cfe6f2; cursor: pointer; }
 #book-tricks li.got:active { scale: .92; }
+#book-tricks li.fresh { box-shadow: 0 0 0 4px #ffcb55; animation: gulp .8s 2; }
 #pack button.nope { animation: nope .4s; }
 #book-tricks li.locked img { opacity: .45; }
 #book-tricks .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }

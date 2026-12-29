@@ -275,6 +275,8 @@ function doTrick(trick) {
   });
 }
 
+const CONFETTI = ['#f2767a', '#ffcb55', '#6bb3e0', '#8fcf7f', '#c79be6', '#ffffff'];
+
 /** Turns to whoever's watching and does it. */
 async function perform(trick, learned = false) {
   ++order;
@@ -290,11 +292,13 @@ async function perform(trick, learned = false) {
     const look = { x: pug.position.x + Math.sin(toward), z: pug.position.z + Math.cos(toward) };
     await Promise.race([walker.face(look), new Promise((ok) => setTimeout(ok, 1200))]);
   }
-  if (learned) { // something new!
+  await pug.perform(trick);
+  if (learned) { // something new! Confetti, and a cheer
+    sound.play('hooray');
     sound.play('found');
+    for (const color of CONFETTI) fx.confetti.emit(9, pug.position.clone().setY(1.6), new THREE.Vector3(0, 2.2, 0), { wild: 4.5, life: 2.4, color });
     fx.sparks.emit(26, pug.position.clone().setY(1), new THREE.Vector3(0, 1.6, 0), { wild: 3, life: 0.8 });
   }
-  await pug.perform(trick);
 }
 
 async function showOff(kind) {
@@ -687,7 +691,10 @@ function remember() {
 
 function pickUp() {
   const was = save.read(Object.keys(places));
-  if (!was) return arrive('yard', 'home');
+  if (!was) {
+    backpack.add('treat'); // one to start with, to learn sitting
+    return arrive('yard', 'home');
+  }
   backpack.restore(was.pack);
   school.restore(was.school);
   for (const id of was.found) story.found.add(id);
@@ -735,6 +742,8 @@ function teach() {
     return hud.point(still ? at : null, 'slide');
   }
   if (place.pointing) return hud.point(place.pointing);
+  // A new trick: where to find it, and that it can be done again any time
+  if (hud.trickNews && !scripted && !tricking) return hud.point(() => hud.trickNewsSpot);
   const idle = !scripted && (pug.asleep || !pug.busy) && !walker.walking;
   if (story.sniffed ? story.followed : played && quiet < STUCK) hud.point(null);
   else if (idle && !story.sniffed && eyes.on) hud.point(() => hud.sniffSpot);

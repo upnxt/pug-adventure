@@ -74,13 +74,10 @@ export class Hud {
     $('locked-worlds').replaceChildren(...['slide', 'croissant', 'cow', 'turtle', 'hedgehog', 'partycake'].map((name) => Object.assign(new Image(), { src: pictures[name], alt: '' })));
     $('book-button').addEventListener('click', () => this.toggleBook());
     $('tab-tricks-pic').src = pictures.trick_sit;
-    for (const [id, shows] of [['tab-smells', 'book-smells'], ['tab-tricks', 'book-tricks']]) {
+    for (const id of ['tab-smells', 'tab-tricks']) {
       $(id).addEventListener('click', () => {
         this.sound.play('page');
-        for (const tab of ['tab-smells', 'tab-tricks']) $(tab).setAttribute('aria-selected', tab === id);
-        $('book-smells').hidden = shows !== 'book-smells';
-        $('book-tricks').hidden = shows !== 'book-tricks';
-        $(id).classList.remove('new');
+        this.#showTab(id);
       });
     }
     for (const id of ['sniff', 'again', 'mute', 'music', 'restart', 'ending-restart', 'restart-no', 'restart-yes', 'locked-no', 'locked-grownup']) $(id).addEventListener('click', () => sound.play('tap'));
@@ -115,6 +112,7 @@ export class Hud {
   toggleBook(open = $('book').hidden) {
     if (open === $('book').hidden) this.sound.play('page');
     if (open) this.togglePack(false);
+    if (open && this.trickNews) this.#showTab('tab-tricks'); // straight to the new trick
     $('book').hidden = !open;
     $('book-button').setAttribute('aria-expanded', open);
     $('book-button').classList.remove('new');
@@ -224,12 +222,13 @@ export class Hud {
 
   /** The tricks page: each it knows, the one it's learning (with a dot for every snack it takes), and the rest still to come. */
   refreshTricks(school, fresh = null) {
+    if (fresh) this.trickNews = fresh;
     const next = school.next;
     $('book-tricks').replaceChildren(...LESSONS.map(([trick, snacks]) => {
       const li = document.createElement('li'), img = new Image();
       img.src = this.pictures[`trick_${trick}`];
       const known = school.knows(trick), learning = next?.trick === trick;
-      li.className = known ? 'got' : learning ? 'learning' : 'locked';
+      li.className = (known ? 'got' : learning ? 'learning' : 'locked') + (trick === this.trickNews ? ' fresh' : '');
       img.alt = known ? trick : 'Not learned yet';
       li.append(img);
       if (known) { // tap it, and it does it
@@ -238,6 +237,10 @@ export class Hud {
         li.setAttribute('aria-label', `Do the trick: ${trick}`);
         li.addEventListener('click', () => {
           this.sound.play('tap');
+          if (trick === this.trickNews) { // found it: no need to keep pointing
+            this.trickNews = null;
+            li.classList.remove('fresh');
+          }
           this.toggleBook(false);
           this.onTrick?.(trick);
         });
@@ -254,6 +257,24 @@ export class Hud {
       $('tab-tricks').classList.add('new');
       this.#wiggle($('book-button'), 'new');
     }
+  }
+
+  #showTab(id) {
+    for (const tab of ['tab-smells', 'tab-tricks']) $(tab).setAttribute('aria-selected', tab === id);
+    $('book-smells').hidden = id !== 'tab-smells';
+    $('book-tricks').hidden = id !== 'tab-tricks';
+    $(id).classList.remove('new');
+  }
+
+  /** Where the finger shows a new trick: the notebook, then its tricks page, then the trick itself. */
+  get trickNewsSpot() {
+    const middle = (el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return [left + width * 0.45, top + height * 0.4];
+    };
+    if ($('book').hidden) return middle($('book-button'));
+    if ($('book-tricks').hidden) return middle($('tab-tricks'));
+    return middle(document.querySelector('#book-tricks li.fresh') ?? $('book-tricks'));
   }
 
   #wiggle(el, how) {
