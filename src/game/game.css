@@ -43,7 +43,7 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
 @keyframes nudge { to { transform: translateX(5px); } }
 @keyframes beat { to { transform: scale(1.18); } }
 
-#finger { position: fixed; left: -26px; top: -10px; width: 76px; opacity: 0; pointer-events: none; overflow: visible; transition: opacity .3s; }
+#finger { position: fixed; z-index: 10; /* over the buttons and the notebook */ left: -26px; top: -10px; width: 76px; opacity: 0; pointer-events: none; overflow: visible; transition: opacity .3s; }
 #finger.on { opacity: 1; }
 #finger path { fill: var(--paper); animation: tap 1.1s ease-in-out infinite; transform-origin: 40px 76px; }
 #finger .ripple { stroke: var(--paper); stroke-width: 5; transform-origin: 22px 8px; animation: ripple 1.1s ease-out infinite; }

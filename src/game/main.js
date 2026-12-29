@@ -81,6 +81,10 @@ const backpack = new Backpack(), school = new School();
 const game = { school, collect: (kind, at) => collect(kind, at), popTreat: (at) => treats.pop(at, place), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
+// Past the street, one of the babies is hiding somewhere in each place
+for (const [name, colour] of [['park', 'blue'], ['shops', 'yellow'], ['farm', 'blue'], ['ocean', 'yellow'], ['forest', 'blue']]) {
+  places[name].hideBaby(babies[colour], colour === 'blue' ? 'puppy' : 'puppy2');
+}
 let place = null;
 
 const squirrel = new Squirrel(kit.getObjectByName('squirrel').clone(), { pug, sound, fx, onTap: () => chase() });
@@ -340,7 +344,7 @@ async function eatSnack(kind) {
   food.scale.setScalar(size);
   const at = pug.localToWorld(new THREE.Vector3(0.62, 0, 0)), ground = place.surfaceAt(at.x, at.z) + 0.02;
   const from = fromBackpack(), spin = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2);
-  food.rotation.y = pug.rotation.y + Math.PI / 2;
+  food.rotation.y = pug.rotation.y + (kind === 'steak' ? Math.PI / 2 : Math.PI); // a biscuit end-on, to bite from the end
   food.position.copy(from);
   scene.add(food);
   sound.play('pop', { pitch: 1.3 });
@@ -357,7 +361,7 @@ async function eatSnack(kind) {
   });
   food.position.y = ground;
   await pug.perform('eat', {
-    onProgress: (t) => (kind === 'steak' ? place.eat(food, t, { crumbs: ['#994a33', '#e57a73'] }) : food.scale.setScalar(Math.max(0.001, size * (1 - t * 1.4)))),
+    onProgress: (t) => place.eat(food, t, { crumbs: kind === 'steak' ? ['#994a33', '#e57a73'] : ['#e3a152', '#ad6e38'] }),
   });
   scene.remove(food);
 }
@@ -843,6 +847,7 @@ function frame(dt) {
   pug.update(dt);
   steer();
   place.update(dt, time);
+  place.updateBaby(dt);
   if (!place.lifted) pug.position.y = place.heightAt(pug.position.x, pug.position.z);
   squirrel.update(dt, story.place === 'yard');
   treats.update(dt);

@@ -88,6 +88,45 @@ export function mailboxDen(box) {
   };
 }
 
+const ROCKY = new Set(['boulder', 'stone', 'rock']);
+
+/**
+ * Behind whichever bush, tree or rock it's hiding in this time: the place's
+ * `babyNook`, one of its nooks.
+ */
+export function nookDen(place) {
+  const nook = () => place.nooks[place.babyNook];
+  // Out the side nearest the big pug, so it's seen
+  const out = () => {
+    const n = nook(), { x, z } = place.game.pug.position, far = Math.hypot(x - n.x, z - n.z) || 1;
+    return { x: (x - n.x) / far, z: (z - n.z) / far };
+  };
+  return {
+    stir(u) {
+      if (Math.random() > 0.35) return;
+      const n = nook(), { fx } = place.game, at = new THREE.Vector3(n.x, n.top * (0.3 + 0.5 * Math.random()), n.z);
+      if (ROCKY.has(n.kind)) fx.dust.emit(2, at, new THREE.Vector3(0, 0.6, 0), { wild: 1, life: 0.5 });
+      else fx.leaves.emit(2, at, new THREE.Vector3(0, 1, 0), { wild: 1.4, life: 0.7, color: '#6fae55' });
+    },
+    peek(pug, up, look) {
+      const n = nook(), d = out(), far = n.r * 0.85 * up;
+      pug.position.set(n.x + d.x * far, place.heightAt(n.x, n.z), n.z + d.z * far);
+      pug.rotation.set(0, Math.atan2(-d.z, d.x) + look * 0.6, 0);
+    },
+    get inside() {
+      const n = nook();
+      return new THREE.Vector3(n.x, place.heightAt(n.x, n.z) - 0.2, n.z);
+    },
+    get before() {
+      const n = nook(), d = out();
+      return { x: n.x + d.x * (n.r + 0.5), z: n.z + d.z * (n.r + 0.5) };
+    },
+    tip: 0,
+    arc: 1.4,
+    close() {},
+  };
+}
+
 /**
  * A baby pug who pops out of somewhere, then follows the big one about and tries
  * whatever it does, a moment later. With a `board`, that includes skateboarding.
@@ -215,6 +254,7 @@ export class Puppy {
   /** In bed, no fuss. For when nobody's looking. */
   tuckIn() {
     const { pug } = this;
+    this.place.add(pug); // the babies get about: it might have been somewhere else since
     for (const j of this.jobs) j.gone = true;
     this.jobs = [];
     this.state = 'home';
@@ -366,10 +406,12 @@ export class Puppy {
       pug.wantSpeed = 0;
     } else {
       if (pug.asleep && !big.asleep) pug.wake();
-      if (near > CLOSE) {
-        const at = this.#behind(CLOSE * 0.8);
-        this.#run(at.x, at.z, dt, 4.8);
-      } else pug.wantSpeed = 0;
+      let at = near > CLOSE ? this.#behind(CLOSE * 0.8) : null;
+      // Not into the sea after it: as far as the water's edge, and it waits there
+      const ok = (p) => this.place.babyCanGo?.(p.x, p.z) !== false;
+      if (at && !ok(at)) at = this.trail.findLast(ok) ?? null;
+      if (at) this.#run(at.x, at.z, dt, 4.8);
+      else pug.wantSpeed = 0;
     }
 
     // Whatever the big one does must be worth doing

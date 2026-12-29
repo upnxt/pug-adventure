@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPaths } from './paths.js';
+import { Puppy, nookDen } from './puppy.js';
 
 const GIRTH = 0.36;
 // Scenery there's a lot of, and that never moves once it's been put down
@@ -192,7 +193,7 @@ export class Place extends THREE.Group {
       const id = `nook${spots.length}`;
       spots.push({ x, z });
       this.addThings({ [id]: { model: null, at: [x, z], reach: r + 0.4, tap: [r * 0.95, Math.min(size.y / 2, 0.8)] } });
-      this.nooks[id] = { x, z, top: Math.min(size.y, 1.2), full: true };
+      this.nooks[id] = { x, z, r, kind: object.name, top: Math.min(size.y, 1.2), full: true };
       this.special[id] = () => this.#sniffNook(id);
     }
   }
@@ -200,11 +201,43 @@ export class Place extends THREE.Group {
   /** Back again: there's something in every bush once more. */
   refillNooks() {
     for (const n of Object.values(this.nooks ?? {})) n.full = true;
+    if (!this.hiding) return;
+    // And a baby pug, somewhere new each time
+    const ids = Object.keys(this.nooks).filter((id) => this.babyCanGo?.(this.nooks[id].x, this.nooks[id].z) !== false); // not out in the sea
+    this.babyNook = ids[Math.floor(Math.random() * ids.length)];
+    this.peep = 5;
+    this.hiding.tuckIn();
+  }
+
+  /** A baby pug hides here, in a different bush each visit, for the pug to find. */
+  hideBaby(baby, pic) {
+    if (!Object.values(this.nooks ?? {}).some((n) => this.babyCanGo?.(n.x, n.z) !== false)) return;
+    this.hiding = new Puppy(baby, nookDen(this), { game: this.game, place: this, pic });
+  }
+
+  /** The baby, and now and then a rustle and a tiny yip from where it's hiding. */
+  updateBaby(dt) {
+    const { hiding } = this;
+    if (!hiding) return;
+    hiding.update(dt);
+    if (hiding.state !== 'home' || this.game.scripted || (this.peep -= dt) > 0) return;
+    this.peep = 9 + Math.random() * 5;
+    const n = this.nooks[this.babyNook], loud = Math.max(0.15, this.loudness(n.x, n.z));
+    hiding.den.stir(0);
+    hiding.den.stir(0);
+    this.game.sound.play('rustle', { volume: loud });
+    setTimeout(() => this.game.sound.play('yip', { pitch: 1.8, volume: 0.4 * loud }), 350);
   }
 
   async #sniffNook(id) {
     const { pug, hud, popTreat } = this.game, n = this.nooks[id];
     await pug.sniff(0.25);
+    if (id === this.babyNook && this.hiding?.state === 'home') { // found you!
+      n.full = false;
+      const sides = [1.1, -1.1].map((z) => pug.localToWorld(new THREE.Vector3(0.25, 0, z)));
+      const to = sides.find((p) => this.paths.free(p.x, p.z)) ?? pug.localToWorld(new THREE.Vector3(-1, 0, 0));
+      return this.hiding.comeOut(to);
+    }
     if (!n.full) return hud.think(['treat', 'no'], 1.8); // had that one already
     n.full = false;
     this.game.sound.play('rustle');

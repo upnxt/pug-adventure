@@ -121,8 +121,16 @@ plane_glass = union([chunk(0.22, 0.2, 0.15, 0.86, 0, 0.17)] + [bead(0.055, 0.45 
 plane_engines = union([chunk(0.24, 0.11, 0.11, 0.06, 0.72, -0.17), chunk(0.24, 0.11, 0.11, 0.06, -0.72, -0.17)]) | mat("plane_grey", color=(0.62, 0.65, 0.70), roughness=0.5) | group("plane")
 
 # --- A dog biscuit, shaped like a bone. Lies flat, long way along X ---
-treat_bone = union([box(0.34, 0.12, 0.08, at=(0, 0, 0.05)), chunk(0.095, 0.095, 0.05, 0.18, 0.075, 0.05), chunk(0.095, 0.095, 0.05, 0.18, -0.075, 0.05), chunk(0.095, 0.095, 0.05, -0.18, 0.075, 0.05), chunk(0.095, 0.095, 0.05, -0.18, -0.075, 0.05)]) | mat("biscuit", color=(0.89, 0.63, 0.32), roughness=0.8) | group("treat")
-treat_dots = union([chunk(0.02, 0.02, 0.012, 0.08 * i, 0.02 * (2 * (i % 2) - 1), 0.093) for i in range(-1, 2)]) | mat("biscuit_dark", color=(0.68, 0.43, 0.22), roughness=0.9) | group("treat")
+_treat = union([
+  union([box(0.34, 0.12, 0.08, at=(0, 0, 0.05)), chunk(0.095, 0.095, 0.05, 0.18, 0.075, 0.05), chunk(0.095, 0.095, 0.05, 0.18, -0.075, 0.05), chunk(0.095, 0.095, 0.05, -0.18, 0.075, 0.05), chunk(0.095, 0.095, 0.05, -0.18, -0.075, 0.05)]) | mat("biscuit", color=(0.89, 0.63, 0.32), roughness=0.8),
+  union([chunk(0.02, 0.02, 0.012, 0.08 * i, 0.02 * (2 * (i % 2) - 1), 0.093) for i in range(-1, 2)]) | mat("biscuit_dark", color=(0.68, 0.43, 0.22), roughness=0.9),
+])
+# A bite out of the end, from x on: three toothy scoops and everything past them
+def nibble(x) = union([sphere(0.07, segs=10, rings=7) | move(x, -0.09, 0.06), sphere(0.07, segs=10, rings=7) | move(x - 0.025, 0, 0.07), sphere(0.07, segs=10, rings=7) | move(x, 0.09, 0.06), box(0.6, 0.6, 0.4, at=(x + 0.3, 0, 0.05))]) | mat("biscuit_in", color=(0.95, 0.76, 0.48), roughness=0.9)
+treat_bite0 = _treat | group("treat")
+treat_bite1 = _treat | cut(nibble(0.17)) | group("treat")
+treat_bite2 = _treat | cut(nibble(0.03)) | group("treat")
+treat_bite3 = _treat | cut(nibble(-0.11)) | group("treat")
 
 # --- A kid, about twice as tall as the pug is long. Facing +X, pivots at the joints.
 # The game picks one head of hair and recolours the rest ---

@@ -130,6 +130,11 @@ export class Ocean extends Place {
     return onDock(x, z) ? this.#dockAt(x) : Math.max(FLOAT, sandAt(x, z));
   }
 
+  /** Babies stay on the sand and the dock. */
+  babyCanGo(x, z) {
+    return onDock(x, z) || depthAt(x, z) < 0.1;
+  }
+
   surfaceAt(x, z) {
     return onDock(x, z) ? this.#dockAt(x) : Math.max(WATER, sandAt(x, z));
   }
