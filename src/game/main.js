@@ -163,6 +163,7 @@ function arrive(name, from, at = null) {
   hud.hush();
   hud.refresh(story);
   stopAsking();
+  if (place.indoors) planes.away();
   place.refillNooks();
   place.arrived?.();
   eye.copy(eyeGoal());
@@ -902,7 +903,7 @@ function frame(dt) {
   trails.update(dt);
   for (const f of Object.values(fx)) f.update(dt);
   sound.update(dt, Boolean(pug.asleep));
-  planes.update(dt, !scripted && !errand && (pug.asleep || !pug.busy) && !pug.held && story.followed && !document.querySelector('dialog[open]'), eye);
+  planes.update(dt, !place.indoors && !scripted && !errand && (pug.asleep || !pug.busy) && !pug.held && story.followed && !document.querySelector('dialog[open]'), eye);
 
   nap(dt);
   quiet = scripted || pug.busy || walker.walking ? 0 : quiet + dt;

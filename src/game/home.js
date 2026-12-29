@@ -43,6 +43,7 @@ const THINGS = {
 };
 
 export class Home extends Place {
+  indoors = true; // no planes in here
   bounds = { minX: -9.0, maxX: 10.2, minZ: -4.5, maxZ: 4.4 };
   view = { minX: -6.6, maxX: 7.6, minZ: -2.7, maxZ: 2.1 };
   sky = '#23264f'; // night

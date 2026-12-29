@@ -24,6 +24,14 @@ export class Planes {
     }
   }
 
+  /** Gone, wherever it had got to: there's a roof in the way now. */
+  away() {
+    if (this.t === null) return;
+    this.t = null;
+    this.model.visible = false;
+    this.sound.loop('plane', 0);
+  }
+
   /** Right now, please. For testing. */
   summon() {
     this.next = 0;
