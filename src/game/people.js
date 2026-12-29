@@ -136,7 +136,7 @@ export class Crowd extends THREE.Group {
       who.rotation.y = this.facing ? Math.atan2(-(this.facing[i][1] - z), this.facing[i][0] - x) : i * 2;
       this.#become(who, 'busy');
       who.wait = 0.5 + i;
-      who.petting = who.waved = false;
+      who.petting = who.waved = who.treated = false;
     });
   }
 
@@ -349,7 +349,7 @@ export class Fans extends THREE.Group {
   /** As if the pug had never been. */
   reset() {
     for (const who of this.all) {
-      who.waved = who.petting = false;
+      who.waved = who.petting = who.treated = false;
       who.want.pet = who.want.joy = who.joyful = 0;
     }
   }
@@ -380,8 +380,18 @@ export class Fans extends THREE.Group {
 }
 
 /**
- * Pugs love attention: down it goes in front of `who`, for a good long pat. The
- * first time each, a biscuit too, and a cheer once `everyone` here has had a go.
+ * Tapped somebody friendly: they'd love to see a trick. Do one near them and they
+ * make a fuss of the pug (see petMe).
+ */
+export function meet(game, who, everyone) {
+  if (who.petting) return;
+  who.cheer(0.8);
+  game.askForTrick(who, () => petMe(game, who, everyone));
+}
+
+/**
+ * Pugs love attention: down it goes in front of `who`, for a good long pat, and a
+ * biscuit (one each, each visit). A cheer the first time `everyone` here has had a go.
  */
 export async function petMe(game, who, everyone) {
   const { pug, sound, fx, hud, story, popTreat, celebrate, faceYou } = game;
@@ -397,11 +407,14 @@ export async function petMe(game, who, everyone) {
   await pug.perform('down');
   clearInterval(hearts);
   who.petting = false;
+  if (!who.treated) {
+    who.treated = true;
+    who.cheer(1.2); // good dog!
+    popTreat(who.localToWorld(new THREE.Vector3(0.35, who.grownUp ? 1.4 : 1.1, 0)));
+  }
   const key = (w) => `petted_${story.place}_${w.name}`;
   if (story.did.has(key(who))) return;
   story.did.add(key(who));
-  who.cheer(1.2); // thank you, puggy
-  popTreat(who.localToWorld(new THREE.Vector3(0.35, who.grownUp ? 1.4 : 1.1, 0)));
   if (everyone.every((w) => story.did.has(key(w)))) {
     for (const w of everyone) w.cheer(2);
     sound.play('hooray', { volume: 0.6 });

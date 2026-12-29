@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BigDog } from './bigdog.js';
-import { Crowd, petMe } from './people.js';
+import { Crowd, meet } from './people.js';
 import { Place, matte, repaint } from './place.js';
 import { Sheep } from './sheep.js';
 
@@ -121,7 +121,7 @@ export class Shops extends Place {
     for (const who of this.fans) {
       const { x, z } = who.position;
       this.addThings({ [who.name]: { model: null, at: [x, z], reach: 1.05, tap: [0.45, who.grownUp ? 1.1 : 0.75] } });
-      this.special[who.name] = () => petMe(game, who, this.fans);
+      this.special[who.name] = () => meet(game, who, this.fans);
     }
     // Three sausages on the tray
     this.links = [-0.38, 0, 0.38].map((dx) => {

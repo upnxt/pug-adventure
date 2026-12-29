@@ -266,6 +266,11 @@ export class Hud {
   }
 
   /** Where the finger shows a new trick: the notebook, then its tricks page, then the trick itself. */
+  get packSpot() {
+    const { left, top, width, height } = $('pack-button').getBoundingClientRect();
+    return [left + width * 0.45, top + height * 0.4];
+  }
+
   get trickNewsSpot() {
     const middle = (el) => {
       const { left, top, width, height } = el.getBoundingClientRect();

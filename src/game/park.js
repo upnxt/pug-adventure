@@ -3,7 +3,7 @@ import { BigDog } from './bigdog.js';
 import { Cat } from './cat.js';
 import { Ducks } from './ducks.js';
 import { Merry } from './merry.js';
-import { Fans, petMe } from './people.js';
+import { Fans, meet } from './people.js';
 import { Place, matte, repaint } from './place.js';
 
 // A wall runs along the back (-Z): the cat's alley comes through on the left,
@@ -101,7 +101,7 @@ export class Park extends Place {
     for (const { name, at } of KIDS) {
       // On the near side of them, so the pug isn't hidden behind them
       this.addThings({ [name]: { model: null, at, solid: 0.3, reach: 1.05, stand: { x: at[0] + 0.35, z: at[1] + 0.95 }, tap: [0.45, 0.75] } });
-      this.special[name] = () => petMe(this.game, this.kids.byName(name), this.kids.all);
+      this.special[name] = () => meet(this.game, this.kids.byName(name), this.kids.all);
     }
     this.ready();
     this.kids = new Fans(kit, this, game, KIDS);

@@ -84,6 +84,7 @@ const game = {
     const toward = Math.atan2(VIEW.x, VIEW.z) + off;
     return Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
   },
+  askForTrick: (who, done) => askForTrick(who, done),
   school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind) => treats.pop(at, place, kind), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
@@ -161,6 +162,7 @@ function arrive(name, from, at = null) {
   sound.music(name);
   hud.hush();
   hud.refresh(story);
+  stopAsking();
   place.refillNooks();
   place.arrived?.();
   eye.copy(eyeGoal());
@@ -283,7 +285,41 @@ function doTrick(trick) {
   tricking = true;
   perform(trick).finally(() => {
     tricking = false;
+    audience();
   });
+}
+
+// Somebody wants to see a trick. The hand shows where to find one (or, with none
+// learned yet, the backpack: a snack teaches one), and `done` once there's been a trick near them
+let asking = null;
+function askForTrick(who, done) {
+  stopAsking();
+  const { known } = school, trick = known.length ? known[Math.floor(Math.random() * known.length)] : null;
+  hud.think([who.name, 'arrow', `trick_${trick ?? 'sit'}`], 3.5);
+  asking = { who, done, trick, pointed: false };
+  if (trick && !hud.trickNews) {
+    hud.trickNews = trick;
+    hud.refreshTricks(school);
+    asking.pointed = true;
+  }
+}
+
+function stopAsking() {
+  if (asking?.pointed && hud.trickNews === asking.trick) {
+    hud.trickNews = null;
+    hud.refreshTricks(school);
+  }
+  asking = null;
+}
+
+/** Just done a trick: was anyone who asked for one watching? */
+function audience() {
+  const a = asking;
+  if (!a || a.who.parent !== place && a.who.parent?.parent !== place) return;
+  const { x, z } = a.who.getWorldPosition(new THREE.Vector3());
+  if (Math.hypot(pug.position.x - x, pug.position.z - z) > 3) return;
+  stopAsking();
+  a.done();
 }
 
 const CONFETTI = ['#f2767a', '#ffcb55', '#6bb3e0', '#8fcf7f', '#c79be6', '#ffffff'];
@@ -318,6 +354,7 @@ async function showOff(kind) {
   hud.refreshTricks(school, learned ? trick : null);
   if (kind === 'treat') treats.boost(); // and a biscuit still gives you the zoomies
   if (!scripted) hud.think(learned ? [`trick_${trick}`, 'heart'] : ['heart'], learned ? 3.4 : 2.4);
+  if (trick) audience();
 }
 
 /** Little animations that run with the game's clock: fn gets 0 to 1. */
@@ -789,6 +826,8 @@ function teach() {
   if (place.pointing) return hud.point(place.pointing);
   // A new trick: where to find it, and that it can be done again any time
   if (hud.trickNews && !scripted && !tricking) return hud.point(() => hud.trickNewsSpot);
+  // Someone wants a trick, and it doesn't know one yet: a snack will teach it
+  if (asking && !asking.trick && !scripted && !tricking && !backpack.empty) return hud.point(() => hud.packSpot);
   const idle = !scripted && (pug.asleep || !pug.busy) && !walker.walking;
   if (story.sniffed ? story.followed : played && quiet < STUCK) hud.point(null);
   else if (idle && !story.sniffed && eyes.on) hud.point(() => hud.sniffSpot);
