@@ -128,12 +128,16 @@ squirrel_tum = union([chunk(0.09, 0.09, 0.14, 0.095, 0, 0.22), chunk(0.05, 0.06,
 squirrel_eyes = union([icosphere(0.024, subdiv=1) | move(0.185, 0.062, 0.535), icosphere(0.024, subdiv=1) | move(0.185, -0.062, 0.535), icosphere(0.018, subdiv=1) | move(0.242, 0, 0.485)]) | mat("squirrel_eye", color=(0.10, 0.07, 0.06), roughness=0.2) | group("squirrel")
 
 # --- Skateboarding gear. Origin is the pug's head's origin (see head.sculta) ---
-_shell = sphere(1, segs=20, rings=14) | scale(0.268, 0.285, 0.235) | move(0.085, 0, 0.165)
-_low = box(1, 1, 1, at=(0.085, 0, -0.5 + 0.245)) | rot(0, -6, 0)
-helmet_shell = _shell | cut(_low) | mat("helmet", color=(0.16, 0.68, 0.72), roughness=0.3) | group("helmet")
-helmet_rim = sphere(1, segs=20, rings=14) | scale(0.285, 0.302, 0.25) | move(0.085, 0, 0.165) | cut(_low) | cut(box(1, 1, 1, at=(0.085, 0, 0.5 + 0.282)) | rot(0, -6, 0)) | mat("helmet_dark", color=(0.16, 0.18, 0.24), roughness=0.6) | group("helmet")
+# A proper skate helmet: deep and round, down over the forehead and right round the back,
+# a dark trim at the edge, air holes on top, and a strap under the chin
+def hdome(g) = sphere(1, segs=24, rings=16) | scale(0.292 + g, 0.308 + g, 0.33 + g) | move(0.07, 0, 0.165)
+_low = box(1.4, 1.4, 1, at=(0.07, 0, -0.5 + 0.19)) | rot(0, -13, 0)
+helmet_shell = hdome(0) | cut(_low) | mat("helmet", color=(0.16, 0.68, 0.72), roughness=0.3) | group("helmet")
+helmet_rim = hdome(0.016) | cut(_low) | cut(box(1.4, 1.4, 1, at=(0.07, 0, 0.5 + 0.232)) | rot(0, -13, 0)) | mat("helmet_dark", color=(0.16, 0.18, 0.24), roughness=0.6) | group("helmet")
 # A lightning bolt down the middle, cut from a slightly bigger shell so it lies flat
-helmet_bolt = sphere(1, segs=20, rings=14) | scale(0.275, 0.292, 0.242) | move(0.085, 0, 0.165) | cut(_low) | intersect(extrude2d([(0.33, 0.02), (0.14, 0.075), (0.155, 0.012), (-0.06, 0.055), (0.07, -0.065), (0.06, -0.012), (0.33, -0.02)], 0.2, 0.6)) | mat("bolt", color=(1.0, 0.82, 0.25), roughness=0.4) | group("helmet")
+helmet_bolt = hdome(0.006) | cut(_low) | intersect(extrude2d([(0.33, 0.02), (0.14, 0.075), (0.155, 0.012), (-0.06, 0.055), (0.07, -0.065), (0.06, -0.012), (0.33, -0.02)], 0.2, 0.6)) | mat("bolt", color=(1.0, 0.82, 0.25), roughness=0.4) | group("helmet")
+helmet_vents = hdome(0.006) | cut(_low) | intersect(union([cyl(0.03, 1, at=(0.2, 0.13, 0.3)), cyl(0.03, 1, at=(0.2, -0.13, 0.3)), cyl(0.032, 1, at=(0.06, 0.16, 0.3)), cyl(0.032, 1, at=(0.06, -0.16, 0.3)), cyl(0.03, 1, at=(-0.08, 0.13, 0.3)), cyl(0.03, 1, at=(-0.08, -0.13, 0.3))])) | mat("helmet_dark", color=(0.16, 0.18, 0.24), roughness=0.6) | group("helmet")
+helmet_strap = union([tube([(0.06, 0.282, 0.16), (0.09, 0.285, 0.06), (0.12, 0.28, -0.02), (0.15, 0.265, -0.08), (0.17, 0.222, -0.115), (0.19, 0.12, -0.128), (0.2, 0, -0.132)], r=0.016), tube([(0.06, -0.282, 0.16), (0.09, -0.285, 0.06), (0.12, -0.28, -0.02), (0.15, -0.265, -0.08), (0.17, -0.222, -0.115), (0.19, -0.12, -0.128), (0.2, 0, -0.132)], r=0.016), box(0.06, 0.07, 0.028, at=(0.2, 0, -0.136))]) | mat("helmet_dark", color=(0.16, 0.18, 0.24), roughness=0.6) | group("helmet")  # lying right on the cheeks, as measured
 def lens(s) = box(0.028, 0.168, 0.125) | bevel(sharp, 0.012) | rot(0, 8, s * 24) | move(0.342, s * 0.142, 0.118)
 shades_lens = union([lens(1), lens(-1)]) | mat("lens", color=(0.07, 0.07, 0.10), roughness=0.06) | group("shades")
 def rim(s) = box(0.022, 0.196, 0.152) | bevel(sharp, 0.01) | rot(0, 8, s * 24) | move(0.333, s * 0.142, 0.119)

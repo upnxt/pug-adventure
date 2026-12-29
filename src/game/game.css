@@ -57,7 +57,7 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
 @keyframes press { 0%, 100% { transform: rotate(10deg) translateY(10px); } 18%, 82% { transform: none; } }
 @keyframes fill { 0%, 18% { transform: scale(.2); opacity: 0; } 24% { opacity: 1; } 80% { transform: scale(1.7); opacity: 1; } 90%, 100% { transform: scale(1.9); opacity: 0; } }
 
-#book-button { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 68px; height: 68px; border-radius: 50%; background: conic-gradient(var(--red) var(--full, 0deg), #eadcc6 0); }
+#book-button { position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 10px); left: calc(50% - 44px - 18px - 68px); /* beside the sniff button, on its left */ width: 68px; height: 68px; border-radius: 50%; background: conic-gradient(var(--red) var(--full, 0deg), #eadcc6 0); }
 #book-button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--paper); }
 #book-button svg { position: relative; width: 40px; stroke-width: 3; }
 #book-button .cover { fill: #8fc3dd; }
@@ -89,8 +89,8 @@ button:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
 #mute[aria-pressed="true"] .cross { display: inline; }
 
 #book {
-  position: fixed; top: calc(max(16px, env(safe-area-inset-top)) + 80px); right: max(16px, env(safe-area-inset-right)); width: min(360px, calc(100vw - 32px));
-  max-height: calc(100vh - 210px); overflow: auto; padding: 14px; border-radius: 28px; background: var(--paper);
+  position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 104px); left: 50%; translate: -50% 0; width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 104px - max(18px, env(safe-area-inset-bottom)) - max(16px, env(safe-area-inset-top)) - 20px); overflow: auto; padding: 14px; border-radius: 28px; background: var(--paper);
 }
 #book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } /* minmax: never wider than a quarter, whatever size the pictures are */
 #book ul + ul { margin-top: 14px; padding-top: 14px; border-top: 4px dotted #eadcc6; }
@@ -162,8 +162,8 @@ dialog::backdrop { background: rgb(58 47 44 / .45); }
 #book-tricks .dots i.had { background: #e9a23b; }
 
 /* The backpack */
-#pack-button { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); width: 76px; height: 76px; border-radius: 50%; }
-#pack-button svg { width: 48px; }
+#pack-button { position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 10px); left: calc(50% + 44px + 18px); width: 68px; height: 68px; border-radius: 50%; } /* and the backpack on its right */
+#pack-button svg { width: 44px; }
 #pack-button .bag { fill: #e9a23b; }
 #pack-button .pocket { fill: #f4c56e; }
 #pack-button .count { position: absolute; top: -2px; right: -2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: var(--red); color: var(--paper); font: 700 17px/28px system-ui, sans-serif; }
@@ -171,7 +171,7 @@ dialog::backdrop { background: rgb(58 47 44 / .45); }
 #pack-button.empty svg { opacity: .55; }
 #pack-button.bump { animation: gulp .5s; }
 #pack-button.nope { animation: nope .4s; }
-#pack { position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 88px); left: max(16px, env(safe-area-inset-left)); display: flex; gap: 10px; padding: 12px; border-radius: 26px; background: var(--paper); }
+#pack { position: fixed; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 104px); left: 50%; translate: -50% 0; display: flex; gap: 10px; padding: 12px; border-radius: 26px; background: var(--paper); }
 #pack button { position: relative; width: 84px; height: 84px; border-radius: 20px; background: #f5ead6; }
 #pack button img { width: 70px; height: 70px; }
 #pack button .count { position: absolute; bottom: 4px; right: 6px; font: 700 18px system-ui, sans-serif; }
