@@ -11,6 +11,8 @@ const unseen = new THREE.MeshBasicMaterial({ visible: false });
 // Plain greenery and rocks that aren't in the notebook, but a good sniff turns up a biscuit
 const NOOKS = new Set(['bush', 'hedge', 'pine', 'oak', 'tree', 'palm', 'fern', 'bale', 'boulder', 'stone', 'rock', 'stump', 'reeds']);
 const MOST_NOOKS = 8;
+// Shiny and round: these look best smooth-shaded, not faceted
+const SMOOTH = new Set(['balloon', 'balloon_shine']);
 
 /** Every model from every place, by name. */
 export async function loadKit() {
@@ -22,7 +24,7 @@ export async function loadKit() {
       if (/_bite[1-9]$/.test(o.name)) o.visible = false; // food starts whole
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
-      o.material.flatShading = true;
+      o.material.flatShading = !SMOOTH.has(o.material.name); // the look of the whole game, except shiny round things
       o.material.envMapIntensity = 0.6;
     });
     kit.add(scene);

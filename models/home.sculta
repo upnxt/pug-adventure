@@ -70,9 +70,10 @@ present_box = slab(0.62, 0.62, 0.48, 0, 0, 0) | mat("present", color=(0.42, 0.68
 present_band = union([slab(0.64, 0.13, 0.485, 0, 0, 0), slab(0.13, 0.64, 0.485, 0, 0, 0)]) | mat("ribbon", color=(1.0, 0.80, 0.32), roughness=0.6) | group("present")
 present_lid = slab(0.7, 0.7, 0.13, 0, 0, 0.47) | mat("present", color=(0.42, 0.68, 0.86), roughness=0.8) | pivot((-0.3, 0, 0.47)) | group("present")
 present_bow = union([slab(0.72, 0.135, 0.135, 0, 0, 0.47), slab(0.135, 0.72, 0.135, 0, 0, 0.47)] + [chunk(0.17, 0.07, 0.075, 0.14, 0, 0) | rot(0, -28, 45 + 90 * i) | move(0, 0, 0.64) for i in range(4)] + [bead(0.06, 0, 0, 0.64)]) | mat("ribbon", color=(1.0, 0.80, 0.32), roughness=0.6) | pivot((-0.3, 0, 0.47)) | group("present")
-balloon_skin = union([chunk(0.36, 0.36, 0.43, 0, 0, 0), cone(0.07, 0.02, 0.09, segs=7, at=(0, 0, -0.45))]) | mat("balloon", color=(0.95, 0.45, 0.48), roughness=0.25) | group("balloon")
-balloon_shine = chunk(0.05, 0.03, 0.09, 0.22, -0.2, 0.2) | rot(0, -20, 0) | mat("balloon_shine", color=(1, 1, 1), roughness=0.3, emissive=(0.5, 0.5, 0.5)) | group("balloon")
-balloon_string = cyl(0.008, 1.5, segs=4, at=(0, 0, -1.22)) | mat("string", color=(1, 0.97, 0.91), roughness=1) | group("balloon")
+# A smooth egg of a balloon, a little knot at the bottom, a highlight and a string
+balloon_skin = union([sphere(1, segs=36, rings=26) | scale(0.36, 0.36, 0.43), cone(0.06, 0.018, 0.08, segs=18, at=(0, 0, -0.455)), torus(0.03, 0.014, segs=16, rings=8) | move(0, 0, -0.5)]) | mat("balloon", color=(0.95, 0.45, 0.48), roughness=0.25) | group("balloon")
+balloon_shine = sphere(1, segs=16, rings=12) | scale(0.045, 0.03, 0.085) | rot(0, -20, 0) | move(0.235, -0.21, 0.2) | mat("balloon_shine", color=(1, 1, 1), roughness=0.3, emissive=(0.5, 0.5, 0.5)) | group("balloon")
+balloon_string = cyl(0.008, 1.5, segs=8, at=(0, 0, -1.26)) | mat("string", color=(1, 0.97, 0.91), roughness=1) | group("balloon")
 def flag(i) = extrude2d([(-0.17, 0), (0.17, 0), (0, -0.4)], -0.012, 0.012) | rot(90, 0, 0) | move(-0.96 + 0.384 * i, 0, 0 - 0.22 * (1 - (i - 2.5) * (i - 2.5) / 7.3))
 bunting_a = union([flag(0), flag(3)]) | mat("flag_red", color=(0.94, 0.46, 0.46), roughness=1) | group("bunting")
 bunting_b = union([flag(1), flag(4)]) | mat("flag_yellow", color=(1.0, 0.80, 0.35), roughness=1) | group("bunting")
