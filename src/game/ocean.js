@@ -68,6 +68,12 @@ export class Ocean extends Place {
     this.squashed = this.put('squashed', -6.5, 3.1, 0.4);
     this.squashed.visible = false;
     this.#gulls();
+    // A fish that jumps now and then, out where it's deep
+    this.leaper = kit.getObjectByName('fish').clone();
+    for (const part of this.leaper.children) part.visible = !/_bite[1-9]$/.test(part.name);
+    this.leaper.visible = false;
+    this.add(this.leaper);
+    this.nextLeap = 4;
     this.ready();
     this.#settle();
   }
@@ -186,17 +192,67 @@ export class Ocean extends Place {
     this.flown = 0;
   }
 
+  /** Where a gull is, `u` of the way out: up off the ground, climbing hard, curving away to one side. */
+  #flight(g, u) {
+    const { home, gone } = g, e = smoothstep(u, 0.04, 1), side = g.i % 2 ? 1 : -1;
+    const across = new THREE.Vector3(-gone.z, 0, gone.x).normalize();
+    return home.clone()
+      .add(new THREE.Vector3(gone.x * e, gone.y * u ** 0.7, gone.z * e))
+      .addScaledVector(across, side * 1.3 * Math.sin(Math.PI * e));
+  }
+
+  /** Every so often a fish leaps out of the sea, somewhere the pug can see, and dives back in. */
+  #leap(dt) {
+    const { leaper: fish, game: { pug } } = this;
+    if (!this.leap) {
+      if ((this.nextLeap -= dt) > 0 || this.aloft) return;
+      this.nextLeap = 6 + Math.random() * 7;
+      for (let i = 0; i < 20 && !this.leap; i++) { // deep water, not right on top of the pug
+        const a = Math.random() * Math.PI * 2, r = 2.5 + Math.random() * 3.5;
+        const x = pug.position.x + Math.cos(a) * r, z = pug.position.z + Math.sin(a) * r * 0.7;
+        const turn = Math.random() * Math.PI * 2, len = 0.9 + Math.random() * 0.5;
+        const to = { x: x + Math.cos(turn) * len, z: z - Math.sin(turn) * len };
+        if (depthAt(x, z) > 0.95 && depthAt(to.x, to.z) > 0.95 && !onDock(x, z) && !onDock(to.x, to.z)) this.leap = { from: { x, z }, to, turn, t: 0, high: 0.7 + Math.random() * 0.4 };
+      }
+      if (!this.leap) return;
+      fish.visible = true;
+      fish.scale.setScalar(0.9 + Math.random() * 0.3);
+      this.#splash(this.leap.from.x, this.leap.from.z, 0.45, 0.3 * this.loudness(this.leap.from.x, this.leap.from.z, 10));
+    }
+    const l = this.leap, seconds = 0.95;
+    l.t += dt;
+    const u = Math.min(1, l.t / seconds);
+    // Up in an arc, nose up and then nose down, with a wiggle of its tail
+    fish.position.set(lerp(l.from.x, l.to.x, u), WATER - 0.15 + (l.high + 0.15) * 4 * u * (1 - u), lerp(l.from.z, l.to.z, u));
+    fish.rotation.order = 'YZX';
+    fish.rotation.set(0.25 * Math.sin(l.t * 30), l.turn, 1.1 * (1 - 2 * u));
+    if (u < 1) return;
+    fish.visible = false;
+    this.#splash(l.to.x, l.to.z, 0.5, 0.35 * this.loudness(l.to.x, l.to.z, 10));
+    this.leap = null;
+  }
+
   #updateGulls(dt, time) {
     this.flown = Math.max(0, this.flown - dt);
     for (const g of this.flock) {
       const want = this.flown > 2.2 && g.i < 3 ? 1 : 0;
-      g.away = clamp(g.away + (Math.sign(want - g.away) * dt) / (1.6 + g.i * 0.15), 0, 1);
-      const flying = g.away > 0 && g.away < 1;
-      g.bird.visible = g.away < 1;
-      g.bird.position.copy(g.home).addScaledVector(g.gone, smoothstep(g.away, 0, 1));
-      g.bird.rotation.y = flying ? Math.atan2(-g.gone.z, g.gone.x) + (want ? 0 : Math.PI) : g.turn + 0.6 * Math.sin(time * 0.35 + g.i * 2);
-      g.bird.rotation.z = flying ? 0 : -0.45 * Math.max(0, Math.sin(time * 0.9 + g.i * 2.4)) ** 9;
-      for (const [name, side] of [['gull_wing_L', -1], ['gull_wing_R', 1]]) g.bird.getObjectByName(name).rotation.x = flying ? side * (1.3 + 0.7 * Math.sin(time * 15 + g.i)) : 0;
+      g.away = clamp(g.away + (Math.sign(want - g.away) * dt) / (3 + g.i * 0.3), 0, 1);
+      const flying = g.away > 0 && g.away < 1, { bird } = g;
+      bird.visible = g.away < 1;
+      for (const [name, show] of [['gull_wing_L', !flying], ['gull_wing_R', !flying], ['gull_span_L', flying], ['gull_span_R', flying]]) bird.getObjectByName(name).visible = show;
+      if (!flying) {
+        bird.position.copy(g.home);
+        bird.rotation.set(0, g.turn + 0.6 * Math.sin(time * 0.35 + g.i * 2), -0.45 * Math.max(0, Math.sin(time * 0.9 + g.i * 2.4)) ** 9);
+        continue;
+      }
+      // Along its way, facing where it's going (out, or back home), nose up to climb and down to land
+      const at = this.#flight(g, g.away), next = this.#flight(g, Math.min(1, g.away + 0.01));
+      const way = next.sub(at).multiplyScalar(want ? 1 : -1), level = Math.hypot(way.x, way.z) || 1e-6;
+      const flap = Math.sin(time * (want ? 16 : 11) + g.i * 1.7), gliding = !want && g.away < 0.2; // wings out still, coming in to land
+      bird.position.copy(at).setY(at.y + (gliding ? 0 : 0.05 * flap));
+      bird.rotation.order = 'YZX';
+      bird.rotation.set(0, Math.atan2(-way.z, way.x), clamp(Math.atan2(way.y, level), -0.5, 0.6));
+      for (const [name, side] of [['gull_span_L', 1], ['gull_span_R', -1]]) bird.getObjectByName(name).rotation.x = side * (gliding ? 0.12 : 0.6 * flap);
     }
   }
 
@@ -599,6 +655,7 @@ export class Ocean extends Place {
     this.#floaters(dt, time);
     this.turtle.update(dt);
     this.#updateGulls(dt, time);
+    this.#leap(dt);
     this.fishing.update(dt);
     const running = this.jobs;
     this.jobs = [];

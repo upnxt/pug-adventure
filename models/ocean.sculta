@@ -78,6 +78,14 @@ gull_body = union([chunk(0.22, 0.125, 0.125, 0, 0, 0.27), chunk(0.09, 0.082, 0.0
 def gull_wing(s) = union([chunk(0.22, 0.035, 0.09, -0.06, s * 0.115, 0.29), chunk(0.1, 0.025, 0.045, -0.26, s * 0.09, 0.28)]) | mat("gull_grey", color=(0.68, 0.74, 0.80), roughness=0.9) | pivot((0.02, s * 0.1, 0.34))
 gull_wing_L = gull_wing(1) | group("gull")
 gull_wing_R = gull_wing(-1) | group("gull")
+# The same wings opened out, for flying: long and thin, with dark tips
+def gull_span(s) = union([
+  chunk(0.12, 0.2, 0.022, -0.03, s * 0.27, 0.34) | mat("gull_grey", color=(0.68, 0.74, 0.80), roughness=0.9),
+  chunk(0.08, 0.15, 0.018, -0.07, s * 0.5, 0.345) | mat("gull_grey", color=(0.68, 0.74, 0.80), roughness=0.9),
+  chunk(0.05, 0.07, 0.016, -0.09, s * 0.62, 0.346) | mat("gull_tip", color=(0.25, 0.26, 0.30), roughness=0.9),
+]) | pivot((0.0, s * 0.09, 0.34))
+gull_span_L = gull_span(1) | group("gull")
+gull_span_R = gull_span(-1) | group("gull")
 gull_beak = cone(0.032, 0.008, 0.12, segs=6) | rot(0, 98, 0) | move(0.32, 0, 0.41) | mat("gull_beak", color=(0.98, 0.70, 0.25), roughness=0.6) | group("gull")
 gull_legs = union([cyl(0.012, 0.16, segs=5, at=(0.02, s * 0.05, 0.08)) for s in [1, -1]] + [box(0.08, 0.05, 0.012, at=(0.04, s * 0.05, 0.006)) for s in [1, -1]]) | mat("gull_beak", color=(0.98, 0.70, 0.25), roughness=0.6) | group("gull")
 gull_eyes = union([bead(0.014, 0.252, s * 0.066, 0.44) for s in [1, -1]]) | mat("sea_eye", color=(0.08, 0.07, 0.09), roughness=0.15) | group("gull")

@@ -476,16 +476,19 @@ function wallow(p, t) {
 
 /** Trotting about with something in its mouth, very proud. */
 /** Doggy paddle: level in the water, chin up, all four legs going. speed 0 is treading water. */
-export function swim(p, t, w, speed) {
-  const rate = 7 + 3.5 * speed;
+/** Paddling, faster the faster it goes. */
+export const paddleSpeed = (speed) => 7 + 3.5 * speed;
+
+/** `paddled` is how far round its strokes it's got: add paddleSpeed() * dt each frame, so a change of speed never makes it jump. */
+export function swim(p, t, w, paddled) {
   p.bodyPitch += 0.13 * w;
   p.bodyY += 0.03 * sin(t * 2.6) * w;
-  p.bodyRoll += 0.07 * sin(t * rate * 0.5) * w;
-  p.spineYaw += 0.07 * sin(t * rate * 0.5 + 1) * w;
+  p.bodyRoll += 0.07 * sin(paddled * 0.5) * w;
+  p.spineYaw += 0.07 * sin(paddled * 0.5 + 1) * w;
   p.neckPitch += 0.14 * w;
   p.headPitch -= (0.16 + 0.03 * sin(t * 2.6 + 1)) * w;
   for (const [leg, phase] of [['FL', 0], ['BR', 0.4], ['FR', PI], ['BL', PI + 0.4]]) {
-    const a = t * rate + phase, front = leg[0] === 'F';
+    const a = paddled + phase, front = leg[0] === 'F';
     p.feet[leg][0] += ((front ? 0.08 : -0.05) + 0.12 * Math.cos(a)) * w;
     p.feet[leg][1] += ((front ? 0.16 : 0.1) + 0.08 * sin(a)) * w;
   }

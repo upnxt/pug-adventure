@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { coat, paint, soil } from './coat.js';
 import { Tickle } from './tickle.js';
 import {
-  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, dreamRun, emptyPose, idle, sleep, surf, surfStanding, swim, trot, wagSpeed, zoom, gaitFor, clamp01, smooth,
+  ACTIONS, LEGS, SNEEZE_AT, SNORE_SECONDS, carry, dreamRun, emptyPose, idle, sleep, surf, surfStanding, swim, paddleSpeed, trot, wagSpeed, zoom, gaitFor, clamp01, smooth,
 } from './motions.js';
 
 const HEAD_AT = new THREE.Vector3(0.375, 0.79, 0); // top of the neck, where head.glb's origin goes
@@ -333,7 +333,8 @@ export class Pug extends THREE.Group {
     this.wagged += wagSpeed(this.tickle.excitement) * dt;
     idle(pose, this.time, (1 - moving) * calm, this.tickle.excitement, this.wagged);
     if (moving > 0) trot(pose, this.phase, this.speed, moving);
-    if (wet > 0) swim(pose, this.time, wet * (this.action ? 0.6 : 1), this.speed);
+    this.paddled = (this.paddled ?? 0) + paddleSpeed(this.speed) * dt;
+    if (wet > 0) swim(pose, this.time, wet * (this.action ? 0.6 : 1), this.paddled);
     if (this.zoomies && moving > 0) zoom(pose, this.time, moving);
     this.#snooze(pose, dt);
     if (this.held) carry(pose, 1);
