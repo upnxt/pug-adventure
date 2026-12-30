@@ -102,7 +102,9 @@ export class Place extends THREE.Group {
   /** A block of ground: x and z are its middle, y its surface. */
   slab(w, d, x, z, top, side, y = 0) {
     const t = matte(top), s = matte(side);
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), [s, s, t, s, s, s]);
+    // Anything laid on top is a hair smaller, so its sides never sit exactly on the ground's sides and flicker
+    const tuck = y > 0 ? 0.006 : 0;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w - tuck, 0.7, d - tuck), [s, s, t, s, s, s]);
     mesh.position.set(x, y - 0.35, z);
     mesh.receiveShadow = true;
     mesh.userData.slab = { w, d, x, z, y, color: top };
