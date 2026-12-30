@@ -1020,7 +1020,7 @@ showLoaded(1);
 drawn().then(() => setTimeout(() => {
   loading?.classList.add('done');
   setTimeout(() => loading?.remove(), 600);
-}, 250));
+}, 120));
 
 if (import.meta.env.DEV) {
   const { playtest } = await import('./playtest.js');

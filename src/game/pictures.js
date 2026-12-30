@@ -88,7 +88,32 @@ export function takePictures(kit, pug, babies, people) {
     return renderer.domElement.toDataURL('image/png');
   };
 
-  for (const name of FROM_KIT) pictures[name] = snap(kit.getObjectByName(name).clone(), TURN[name] ?? 0);
+  // The things from the places are drawn a few at a time once the game is going, not before it
+  // starts: they're most of the pictures, and the first look at the yard shouldn't wait for them.
+  // Anything asked for sooner is drawn there and then.
+  const later = new Map(FROM_KIT.map((name) => [name, () => snap(kit.getObjectByName(name).clone(), TURN[name] ?? 0)]));
+  for (const name of FROM_KIT) {
+    Object.defineProperty(pictures, name, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const url = later.get(name)();
+        later.delete(name);
+        Object.defineProperty(pictures, name, { value: url, enumerable: true, writable: true });
+        if (!later.size) done();
+        return url;
+      },
+    });
+  }
+  const done = () => {
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+  const drawSome = () => {
+    for (const name of [...later.keys()].slice(0, 4)) void pictures[name];
+    if (later.size) setTimeout(drawSome, 60);
+  };
+  setTimeout(drawSome, 1500); // after the yard is on screen
   pictures.pug = snap(pug, -0.45, pug.head);
   // Each trick, caught at its best moment
   for (const [trick, at] of Object.entries(TRICK_AT)) {
@@ -105,7 +130,5 @@ export function takePictures(kit, pug, babies, people) {
     pictures[name] = snap(baby, -0.45);
     baby.visible = false;
   }
-  renderer.dispose();
-  renderer.forceContextLoss();
   return pictures;
 }
