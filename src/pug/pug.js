@@ -12,7 +12,7 @@ const SPINE = 0.5, FLAT = 0.31; // height of its middle, standing and lying on i
 const SIDE_DROP = 0.27; // how much lower its middle is lying on its side than mid-roll
 const ROLLED = { belly: 0, side: 0.5, back: 1 }; // how far over, for each way of sleeping
 /** Mostly on its back, legs in the air; sometimes on its side, dreaming; now and then curled on its belly. */
-const pickSleep = (not = null) => {
+export const pickSleep = (not = null) => {
   const ways = [['back', 0.55], ['side', 0.3], ['belly', 0.15]].filter(([w]) => w !== not);
   let r = Math.random() * ways.reduce((sum, [, odds]) => sum + odds, 0);
   return ways.find(([, odds]) => (r -= odds) < 0)?.[0] ?? ways[0][0];
@@ -60,6 +60,7 @@ export class Pug extends THREE.Group {
     this.wearing = null; // 'mud', or one of LOOKS
     this.costume = [];
     this.slept = 0;
+    this.dreamShift = 0;
     this.surfing = 0; // 1 when riding on something
     this.upright = 0; // standing up to do it: 1 heading left, -1 heading right
     this.surfPose = 0;
@@ -193,6 +194,7 @@ export class Pug extends THREE.Group {
     if (this.busy || this.asleep) return;
     this.asleep = mayRoll() ? how : 'belly';
     this.slept = 0;
+    this.dreamShift = Math.random() * 30; // its own snores and dreams, out of step with anyone napping beside it
     this.mayRoll = mayRoll;
     this.turnAt = turnAfter();
   }
@@ -388,8 +390,9 @@ export class Pug extends THREE.Group {
     this.flop = THREE.MathUtils.damp(this.flop, lying, down ? 1.6 : 9, dt);
     if (this.drowse < 0.003 && !down) this.drowse = this.flop = 0;
     if (this.asleep) {
-      const beat = (t) => Math.floor(t / SNORE_SECONDS), before = this.slept;
+      const beat = (t) => Math.floor(t / SNORE_SECONDS), before = this.slept + this.dreamShift;
       this.slept += dt;
+      const now = this.slept + this.dreamShift;
       // Every so often, a sleepy grunt and a turn into another position
       if (this.slept > this.turnAt) {
         this.turnAt = this.slept + turnAfter();
@@ -400,13 +403,13 @@ export class Pug extends THREE.Group {
         }
       }
       // A little whimper as the dream gets going
-      if (this.asleep === 'side' && this.flop > 0.4 && dreamRun(before) < 0.5 && dreamRun(this.slept) >= 0.5) this.onCue('whine', 0.25);
-      if (before > 1.5) {
-        if (beat(this.slept) !== beat(before)) this.onCue('snoreIn', 1);
-        if (beat(this.slept + SNORE_SECONDS / 2) !== beat(before + SNORE_SECONDS / 2)) this.onCue('snoreOut', 1);
+      if (this.asleep === 'side' && this.flop > 0.4 && dreamRun(before) < 0.5 && dreamRun(now) >= 0.5) this.onCue('whine', 0.25);
+      if (this.slept > 1.5) {
+        if (beat(now) !== beat(before)) this.onCue('snoreIn', 1);
+        if (beat(now + SNORE_SECONDS / 2) !== beat(before + SNORE_SECONDS / 2)) this.onCue('snoreOut', 1);
       }
     }
-    if (this.drowse > 0) sleep(pose, this.slept, this.drowse, this.flop);
+    if (this.drowse > 0) sleep(pose, this.slept + (this.dreamShift ?? 0), this.drowse, this.flop);
 
     // Rolls about its own middle, and comes to rest on the ground
     const over = Math.max(this.flop, this.action ? ACTIONS[this.action.name].over?.(this.action.t) ?? 0 : 0);

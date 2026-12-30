@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pickSleep } from '../pug/pug.js';
 import { sprayFrom } from '../pug/spray.js';
 import { repaint } from './place.js';
 import { Skater, wrap } from './skating.js';
@@ -7,6 +8,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 const SIZE = 0.48;
 const BOARD = 0.5; // its skateboard, next to the big one
 const CLOSE = 0.95; // how near it likes to stay
+const ROAM = 3.2; // how far it wanders before it hurries to catch up
 const BEHIND = 1.35; // and how far back it rides
 const COPIES = ['sniff', 'bigSniff', 'bark', 'barkAtPlane', 'spin', 'shake', 'dig', 'hop', 'flinch', 'sneeze'];
 export const BLUE = '#3f9fd6';
@@ -405,6 +407,32 @@ export class Puppy {
     return left;
   }
 
+  /** ...and then it potters about nearby on its own: off to a spot, a look round, off to another. */
+  #potter(dt, ok) {
+    const big = this.game.pug.position, { pug } = this;
+    if (this.roam && Math.hypot(this.roam.x - big.x, this.roam.z - big.z) > ROAM - 0.4) this.roam = null; // the big one went on
+    if (this.roam) {
+      if (this.#run(this.roam.x, this.roam.z, dt, 1.5) < 0.08) {
+        this.roam = null;
+        this.rest = 1.2 + Math.random() * 3.5;
+      }
+      return;
+    }
+    pug.wantSpeed = 0;
+    if ((this.rest -= dt) > 0 || pug.busy) return;
+    this.rest = 0.6; // nowhere good just now: look again in a moment
+    const paths = this.place.paths, from = pug.position;
+    const clear = (x, z) => (paths?.free(x, z) ?? true) && ok({ x, z });
+    for (let tries = 0; tries < 8; tries++) {
+      const turn = Math.random() * Math.PI * 2, far = 0.9 + Math.random() * 1.5;
+      const x = big.x + Math.cos(turn) * far, z = big.z + Math.sin(turn) * far;
+      // Somewhere it can trot to in a straight line, without bumping into anything
+      let fine = true;
+      for (let k = 1; k <= 6 && fine; k++) fine = clear(from.x + ((x - from.x) * k) / 6, from.z + ((z - from.z) * k) / 6);
+      if (fine) return void (this.roam = { x, z });
+    }
+  }
+
   /** Remember the way the big one went. */
   #track() {
     const { x, z } = this.game.pug.position, last = this.trail.at(-1);
@@ -428,16 +456,22 @@ export class Puppy {
     const near = Math.hypot(pug.position.x - big.position.x, pug.position.z - big.position.z);
 
     if (big.asleep && near < 2.2) {
-      if (!pug.asleep && !pug.busy) pug.sleep(big.asleep);
+      if (!pug.asleep && !pug.busy) pug.sleep(pickSleep(big.asleep)); // napping beside the big pug, but its own way
       pug.wantSpeed = 0;
     } else {
       if (pug.asleep && !big.asleep) pug.wake();
-      let at = near > CLOSE ? this.#behind(CLOSE * 0.8) : null;
       // Not into the sea after it: as far as the water's edge, and it waits there
       const ok = (p) => this.place.babyCanGo?.(p.x, p.z) !== false;
-      if (at && !ok(at)) at = this.trail.findLast(ok) ?? null;
-      if (at) this.#run(at.x, at.z, dt, 4.8);
-      else pug.wantSpeed = 0;
+      // Left behind: it scampers along the way the big one went until it has caught up...
+      if (near > ROAM) this.catching = true;
+      else if (near < CLOSE * 1.4) this.catching = false;
+      if (this.catching) {
+        this.roam = null;
+        let at = this.#behind(CLOSE * 0.8);
+        if (at && !ok(at)) at = this.trail.findLast(ok) ?? null;
+        if (at) this.#run(at.x, at.z, dt, 4.8);
+        else pug.wantSpeed = 0;
+      } else this.#potter(dt, ok);
     }
 
     // Whatever the big one does must be worth doing
