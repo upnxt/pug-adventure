@@ -159,7 +159,7 @@ cat_lids = union([cat_lid(1), cat_lid(-1)]) | mat("cat_dark", color=CAT_DARK, ro
 # Neat pointed ears, pink inside
 def cat_ear(s) = union([
   cone(0.072, 0.008, 0.18, segs=20) | mat("cat", color=CAT, roughness=0.95),
-  cone(0.04, 0.004, 0.08, segs=20) | move(0.04, 0, 0.03) | mat("cat_inner", color=(0.93, 0.66, 0.66), roughness=0.9),
+  cone(0.076, 0.0085, 0.18, segs=20) | intersect(extrude2d([(0.075, -0.042), (0.075, 0.042), (-0.07, 0)], 0.004, 0.2) | rot(0, 90, 0)) | mat("cat_inner", color=(0.93, 0.66, 0.66), roughness=0.9),
 ]) | scale(0.6, 1, 0.9) | rot(s * -14, -8, 0) | move(0.37, s * 0.088, 0.8) | pivot((0.36, s * 0.085, 0.76))
 cat_ear_L = cat_ear(1) | group("cat")
 cat_ear_R = cat_ear(-1) | group("cat")
