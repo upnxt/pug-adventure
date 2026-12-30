@@ -1,0 +1,15 @@
+{
+  "originHash" : "0adfb5ea6cd050ebd6dbdadfeb1b8632de3fb69a50715220d15b703bbd6e709c",
+  "pins" : [
+    {
+      "identity" : "sentry-apple-binaries",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/getsentry/sentry-apple-binaries",
+      "state" : {
+        "revision" : "71ed5066fa7b5b1f54ac72c6bc8666cbf80d54dd",
+        "version" : "9.28.0"
+      }
+    }
+  ],
+  "version" : 3
+}

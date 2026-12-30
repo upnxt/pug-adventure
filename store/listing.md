@@ -35,7 +35,7 @@ SO MUCH TO SNIFF
 
 SAFE FOR KIDS
 • No ads, ever
-• No accounts and no data collected
+• No accounts, and nothing personal collected: only anonymous crash reports and play statistics
 • Progress is saved on the device, so Ollie remembers where you left off
 
 FREE TO START
@@ -55,7 +55,11 @@ Note: choosing the Kids category means following Apple's extra rules for kids' a
 Answer "None" to every content question. The result should be 4+.
 
 **App Privacy** (the "nutrition label")
-Data Not Collected.
+The phone apps send anonymous error reports and play milestones to Sentry, so the answer is no longer "Data Not Collected". Declare:
+- Diagnostics → Crash Data, Performance Data and Other Diagnostic Data
+- Usage Data → Product Interaction (which areas were reached, stickers found, tricks learned, unlock bought)
+For each one: **not linked to the user's identity**, **not used for tracking**, used for **App Functionality** and **Analytics**.
+Nothing else: no contact info, identifiers, location, or user content.
 
 **Support URL / Marketing URL**
 Required: a support URL. The game's web page works, or a simple page with a contact email.
@@ -94,9 +98,13 @@ A URL is required, especially because the target audience includes children.
 
 **Target audience and content** (Policy → App content)
 - Target age groups: "5 and under" and "6–8".
-- Because children are targeted, the app has to follow Google's Families policy. It already does: no ads, no data collected.
+- Because children are targeted, the app has to follow Google's Families policy. It already does: no ads, and only anonymous diagnostics sent to Sentry, with no IDs or location.
 - Ads: "No, my app does not contain ads".
-- Data safety: "No data collected" and "No data shared".
+- Data safety: data **is collected** but **not shared** (Sentry counts as a service provider, so it isn't "sharing"):
+  - App activity → App interactions: collected, optional = no, for Analytics
+  - App info and performance → Crash logs and Diagnostics: collected, for App functionality and Analytics
+  - Data is encrypted in transit: yes. Users can't ask for deletion of it, because none of it is tied to a person.
+  - Not collected: location, personal info, device or other IDs.
 
 **Content rating questionnaire**
 Answer "No" to violence, scary content and so on. The result should be "Everyone" (ESRB) / PEGI 3.

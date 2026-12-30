@@ -20,6 +20,7 @@ import { BLUE, YELLOW, makeBaby } from './puppy.js';
 import { Save, drawer, pack, KEY } from './save.js';
 import { keepSafe, startPhone } from './phone.js';
 import { Unlock, KEY as UNLOCKED } from './unlock.js';
+import { note, startTelemetry } from './telemetry.js';
 import { School } from './tricks.js';
 import { Backpack, SNACKS } from './backpack.js';
 import { Shops } from './shops.js';
@@ -53,6 +54,7 @@ const showLoaded = (u) => {
 THREE.DefaultLoadingManager.onProgress = (_url, done, total) => showLoaded(0.05 + 0.8 * (done / total));
 const creep = setInterval(() => showLoaded(loaded + (0.9 - loaded) * 0.03), 150);
 
+startTelemetry(); // first, so it hears about anything that goes wrong while loading
 const canvas = document.querySelector('#stage');
 const { renderer, scene, camera, sun, ambient } = createStage(canvas, 11);
 const [kit, pug, blue, yellow] = await Promise.all([loadKit(), loadPug(), loadPug(), loadPug()]);
@@ -97,7 +99,7 @@ const game = {
     return Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
   },
   askForTrick: (who, done) => askForTrick(who, done),
-  school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind, clear) => treats.pop(at, place, kind, clear), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+  school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind, clear) => treats.pop(at, place, kind, clear), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => (note('ending reached', { stickers: story.found.size }), hud.ending(story)), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 // Past the street, one of the babies is hiding somewhere in each place
@@ -189,6 +191,7 @@ function arrive(name, from, at = null) {
 async function enter(name, from) {
   setScripted(true);
   if (unlock.locked(name) && !(await hud.askToUnlock(unlock))) {
+    note('locked area turned back', { area: name });
     setScripted(false); // back to playing where they are
     quiet = 0;
     return;
@@ -201,6 +204,7 @@ async function enter(name, from) {
   await hud.fade(false);
   setScripted(false);
   quiet = REMIND - 1.5;
+  note('area reached', { area: name, stickers: story.found.size, tricks: school.known?.length ?? 0 });
 }
 
 /** Once a couple of frames have been drawn, or soon anyway if nobody's looking. */
@@ -355,6 +359,7 @@ async function perform(trick, learned = false) {
   }
   await pug.perform(trick);
   if (learned) { // something new! Confetti, and a cheer
+    note('trick learned', { trick, area: story.place });
     sound.play('hooray');
     sound.play('found');
     for (const color of CONFETTI) fx.confetti.emit(12, pug.position.clone().setY(1.6), new THREE.Vector3(0, 2.2, 0), { wild: 4.5, life: 3, color });
@@ -451,6 +456,7 @@ function found(id) {
   const isNew = story.find(id);
   trails.fade(id);
   if (isNew) {
+    note('sticker found', { sticker: id, area: story.place, stickers: story.found.size });
     hud.sticker(id);
     hud.refresh(story);
   }
@@ -823,6 +829,7 @@ resize();
 const kept = await keepSafe(drawer, [KEY, UNLOCKED]);
 const save = new Save(kept);
 const unlock = Unlock.forHere(kept);
+note('game opened', { area: story.place, stickers: story.found.size, unlocked: unlock.open });
 unlock.check(); // bought on another phone? Opens up in the background
 hud.offerGrownUps(unlock);
 let saveIn = 0;
@@ -855,6 +862,7 @@ function pickUp() {
 
 /** Right back to the yard, with nothing smelled yet. */
 async function startOver() {
+  note('started over', { area: story.place, stickers: story.found.size });
   save.clear();
   await hud.fade(true);
   location.reload();

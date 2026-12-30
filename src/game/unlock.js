@@ -2,6 +2,7 @@
 // Only the phone apps ask: the website stays open to everyone.
 import { Capacitor } from '@capacitor/core';
 import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';
+import { note } from './telemetry.js';
 
 /** The one thing for sale. It has to be set up with this exact id in App Store Connect and the Play Console. */
 export const PRODUCT = 'com.blindsignals.olliesadventure.allworlds';
@@ -123,11 +124,21 @@ export class Unlock {
   }
 
   async buy() {
-    return this.#keep(await this.store.buy());
+    note('unlock tapped');
+    try {
+      const yes = this.#keep(await this.store.buy());
+      note(yes ? 'unlock bought' : 'unlock not bought');
+      return yes;
+    } catch (e) {
+      note('unlock failed', { why: String(e?.message ?? e).slice(0, 80) });
+      throw e;
+    }
   }
 
   async restore() {
-    return this.#keep(await this.store.restore());
+    const yes = this.#keep(await this.store.restore());
+    note(yes ? 'unlock restored' : 'nothing to restore');
+    return yes;
   }
 
   /**
