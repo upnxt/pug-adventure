@@ -671,6 +671,13 @@ canvas.addEventListener('pointermove', (e) => {
   untouched = 0;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// The page never zooms, however it's pinched or tapped: a pinch on a phone, a pinch on a laptop's
+// trackpad (it comes as a wheel with ctrl held) or a double tap would leave the game half off the screen
+const noZoom = (e) => e.preventDefault();
+for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(type, noZoom, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
   const on = under(e);
