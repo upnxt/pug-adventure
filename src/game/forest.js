@@ -392,7 +392,6 @@ export class Forest extends Place {
       const { pug, hud, found } = this.game;
       await pug.sniff(0.3);
       found('basket');
-      setTimeout(() => hud.think(['boots', 'arrow', 'strawberries'], 5), 2100); // that person again!
       pug.excite(0.4);
     },
 

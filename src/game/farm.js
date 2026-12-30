@@ -382,18 +382,16 @@ export class Farm extends Place {
     hen: () => this.#intoTheHenHouse(),
 
     egg: async () => {
-      const { pug, hud, found } = this.game;
+      const { pug, found } = this.game;
       await pug.sniff(0.3);
       found('egg');
-      setTimeout(() => hud.think(['boots', 'arrow', 'nest'], 5), 2100); // that person again
       pug.excite(0.4);
     },
 
     milk: async () => {
-      const { pug, hud, found } = this.game;
+      const { pug, found } = this.game;
       await pug.sniff(0.3);
       found('milk');
-      setTimeout(() => hud.think(['boots', 'arrow', 'milk'], 5), 2100);
       pug.excite(0.4);
     },
 

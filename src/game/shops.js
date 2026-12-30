@@ -442,8 +442,6 @@ export class Shops extends Place {
       const { x, z } = this.things.flour;
       fx.fluff.emit(16, new THREE.Vector3(x, 0.7, z + 0.4), new THREE.Vector3(0, 0.9, 0.8), { wild: 1, life: 0.9 });
       found('flour');
-      // The same person who smells of boots and mud was here, for flour
-      setTimeout(() => hud.think(['boots', 'arrow', 'flour'], 5), 2100);
       pug.excite(0.5);
     },
 

@@ -529,7 +529,7 @@ export class Home extends Place {
     wellies: async () => {
       const { pug, hud } = this.game;
       await pug.sniff(0.3);
-      hud.think(this.#is('surprised') ? ['boots', 'arrow', 'you'] : ['boots', 'heart'], 4); // I know those!
+      hud.think(['boots', 'heart'], 4); // I know those!
       pug.excite(0.4);
     },
 
