@@ -89,7 +89,11 @@ pigeon_wing_L = pigeon_wing(1) | group("pigeon")
 pigeon_wing_R = pigeon_wing(-1) | group("pigeon")
 
 # --- The farm truck. Nose towards +X, the back opens at x=-2.3, floor at z=0.86 ---
-truck_cab = union([box(1.35, 1.96, 0.95, at=(1.35, 0, 1.0)) | bevel(top_rim, 0.12), box(0.95, 1.8, 0.85, at=(1.12, 0, 1.82)) | bevel(top_rim, 0.18), box(0.75, 1.9, 0.5, at=(2.3, 0, 0.84)) | bevel(top_rim, 0.12)]) | mat("truck", color=(0.40, 0.62, 0.55), roughness=0.5) | group("truck")
+# Room for the wheels: an arch cut in each side, and mudguards over the back ones
+def wheel_arch(x, r) = union([cyl(r, 0.5, segs=32, axis="y", at=(x, 0.85, 0.42)), cyl(r, 0.5, segs=32, axis="y", at=(x, -0.85, 0.42))])
+def mudguard(x, y) = cyl(0.53, 0.34, segs=32, axis="y", at=(x, y, 0.42)) | cut(cyl(0.48, 0.5, segs=32, axis="y", at=(x, y, 0.42))) | cut(box(1.2, 0.5, 0.6, at=(x, y, 0.15)))
+truck_cab = union([box(1.35, 1.96, 0.95, at=(1.35, 0, 1.0)) | bevel(top_rim, 0.12), box(0.95, 1.8, 0.85, at=(1.12, 0, 1.82)) | bevel(top_rim, 0.18), box(0.75, 1.9, 0.5, at=(2.3, 0, 0.84)) | bevel(top_rim, 0.12)]) | cut(wheel_arch(1.85, 0.5)) | mat("truck", color=(0.40, 0.62, 0.55), roughness=0.5) | group("truck")
+truck_guards = union([mudguard(-1.35, 0.86), mudguard(-1.35, -0.86)]) | mat("truck", color=(0.40, 0.62, 0.55), roughness=0.5) | group("truck")
 truck_glass = union([box(0.08, 1.45, 0.5, at=(1.59, 0, 1.84)), box(0.62, 1.86, 0.46, at=(1.12, 0, 1.84))]) | mat("truck_glass", color=(0.47, 0.64, 0.72), roughness=0.2) | group("truck")
 truck_floor = box(3.05, 2.0, 0.16, at=(-0.8, 0, 0.78)) | mat("truck_wood", color=(0.74, 0.53, 0.38), roughness=1) | group("truck")
 def rail(z) = union([box(3.05, 0.07, 0.17, at=(-0.8, 0.97, z)), box(3.05, 0.07, 0.17, at=(-0.8, -0.97, z))])
