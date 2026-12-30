@@ -113,6 +113,15 @@ export class Unlock {
     }
   }
 
+  /** Can the store find the purchase at all? Not until it's set up and live in the store. */
+  async offered() {
+    try {
+      return !!(await this.store.price());
+    } catch {
+      return false;
+    }
+  }
+
   async buy() {
     return this.#keep(await this.store.buy());
   }

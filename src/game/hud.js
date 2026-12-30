@@ -416,7 +416,9 @@ export class Hud {
           if (await unlock[how]()) return finish(true);
           news(sorry);
         } catch {
-          news(how === 'buy' ? 'That didn\'t go through, and nothing was charged.' : sorry);
+          const missing = how === 'buy' && unlock.offered && !(await unlock.offered());
+          news(missing ? 'The store can\'t find this purchase right now. Nothing was charged. Please try again later.'
+            : how === 'buy' ? 'That didn\'t go through, and nothing was charged.' : sorry);
         }
         buttons.forEach((b) => (b.disabled = false));
       };
