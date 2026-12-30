@@ -64,7 +64,7 @@ Nothing else: no contact info, identifiers, location, or user content.
 **Support URL / Marketing URL**
 - Support URL: https://upnxt.github.io/pug-adventure/support.html
 - Marketing URL: https://upnxt.github.io/pug-adventure/
-- Privacy policy URL: https://upnxt.github.io/pug-adventure/privacy.html
+- Privacy policy URL: https://blindsignals.io/ollies-adventure/privacy-policy
 
 **In-app purchase**
 - Reference name: All areas
@@ -96,7 +96,7 @@ Kids, Pets, Cute, Exploration, Relaxing (or whichever of these the console offer
 - Website: https://upnxt.github.io/pug-adventure/
 
 **Privacy policy**
-https://upnxt.github.io/pug-adventure/privacy.html
+https://blindsignals.io/ollies-adventure/privacy-policy
 
 **Graphics** (all in `store/play/`)
 - App icon: `icon-512.png` (512×512)
