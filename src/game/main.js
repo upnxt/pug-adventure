@@ -89,7 +89,7 @@ const game = {
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 // Past the street, one of the babies is hiding somewhere in each place
-for (const [name, colour] of [['park', 'blue'], ['shops', 'yellow'], ['farm', 'blue'], ['ocean', 'yellow'], ['forest', 'blue']]) {
+for (const [name, colour] of [['park', 'blue'], ['shops', 'yellow'], ['ocean', 'yellow'], ['forest', 'blue']]) { // the farm's is in the barn
   places[name].hideBaby(babies[colour], colour === 'blue' ? 'puppy' : 'puppy2');
 }
 let place = null;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Cow } from './cow.js';
 import { Hens } from './hens.js';
 import { Lamb } from './lamb.js';
+import { Puppy, barnDen } from './puppy.js';
 import { Place, matte, repaint } from './place.js';
 import { Sheep } from './sheep.js';
 
@@ -18,6 +19,7 @@ const GATE = { hinge: 7.4, x: 8.5 };
 const COW = { x: 8.5, z: -5.0 };
 const ASIDE = { x: 10.5, z: -3.0 }; // where the cow goes when she's happy
 const UP = new THREE.Vector3(0, 1, 0);
+const BARN = { x: -6.7, z: -5.95 }; // the middle of its doors
 const HIDING = ['hay', 'mud', 'hen'];
 const MUDDY = { wool: 'muddywool', null: 'mud' };
 const CLEAN = { muddywool: 'wool', mud: null };
@@ -25,6 +27,7 @@ const CLEAN = { muddywool: 'wool', mud: null };
 const THINGS = {
   hay: { model: 'haystack', at: [TRACK.x, TRACK.z], solid: 1.15, reach: 1.85, tap: [1.25, 0.8] },
   mud: { at: [8.6, 2.7], turn: 0.4, reach: 1.45, tap: [1.25, 0.1] },
+  barn: { model: null, at: [BARN.x, BARN.z + 0.35], reach: 1.3, stand: { x: BARN.x + 0.3, z: BARN.z + 1.45 }, tap: [1.4, 1.3] },
   hen: { model: 'coop', at: [COOP.x, COOP.z], turn: TO_FRONT, box: [1.2, 0.6], stand: { x: COOP.x + 0.1, z: COOP.z + 2.2 }, tap: [1.2, 1.1] },
   egg: { model: 'nest', at: [1.9, -5.0], turn: 1, solid: 0.35, reach: 1.1, tap: [0.7, 0.3] },
   milk: { at: [-3.1, -5.2], turn: TO_FRONT + 0.4, solid: 0.32, reach: 1.1, tap: [0.7, 0.5] },
@@ -88,6 +91,8 @@ export class Farm extends Place {
     stuck.want.stuck = stuck.now.stuck = 1;
     stuck.rotation.y = -2.4;
 
+    // A baby pug, up in the hay in the barn
+    this.puppy = new Puppy(game.babies.blue, barnDen(this, BARN), { game, place: this, pic: 'puppy' });
     this.hens = new Hens([0, 1, 2, 3].map((i) => this.put('hen', COOP.x + 0.2 + i * 0.75 - 0.9, COOP.z + 1.5 + (i % 2) * 0.7, 0, 0.95)), { x: COOP.x + 0.3, z: COOP.z + 1.75 }, game);
     this.ready();
     this.grass(420, { minX: -10.8, maxX: 11.2, minZ: -5.8, maxZ: 4.7 }, [
@@ -116,7 +121,9 @@ export class Farm extends Place {
   }
 
   #edges() {
-    this.put('barn', -6.7, -5.95, TO_FRONT);
+    this.barn = this.put('barn', BARN.x, BARN.z, TO_FRONT);
+    this.barnDoors = ['barn_door_L', 'barn_door_R'].map((n) => this.barn.getObjectByName(n));
+    this.doors = this.doorsWant = 0;
     this.solids.set('barn', { x: -6.7, z: -6.4, hx: 3.3, hz: 0.5 });
     for (const [x, z, turn] of [[-9.6, -5.0, 0.3], [-9.7, -4.2, 0.2]]) {
       this.put('bale', x, z, turn);
@@ -288,6 +295,24 @@ export class Farm extends Place {
   // --- What happens at things -----------------------------------------------------------------
 
   special = {
+    barn: async () => {
+      const { pug, sound } = this.game;
+      await pug.sniff(0.3);
+      if (this.doorsWant) { // shut them again; anyone who came out stays out
+        this.doorsWant = 0;
+        sound.play('thud', { pitch: 0.8, volume: 0.6 });
+        return;
+      }
+      this.doorsWant = 1;
+      sound.play('boing', { pitch: 0.6, volume: 0.5 });
+      await this.#job(0.7, () => {});
+      sound.play('thud', { pitch: 0.7, volume: 0.5 });
+      if (this.puppy.state !== 'home') return;
+      const sides = [1.1, -1.1].map((z) => pug.localToWorld(new THREE.Vector3(0.25, 0, z)));
+      const to = sides.find((p) => this.paths.free(p.x, p.z)) ?? pug.localToWorld(new THREE.Vector3(-1, 0, 0));
+      await this.puppy.comeOut(to);
+    },
+
     hay: async () => {
       const { pug, story, fx, found } = this.game;
       const { x, z } = this.things.hay;
@@ -618,6 +643,8 @@ export class Farm extends Place {
   arrived() {
     const { story } = this.game;
     this.aloft = this.inside = false;
+    this.doors = this.doorsWant = 0;
+    this.puppy.tuckIn();
     this.trail = [];
     const { pug } = this.game;
     this.#followers.forEach((lamb, i) => lamb.position.copy(pug.position).add(new THREE.Vector3(-0.95 - 0.75 * i, 0, 0).applyAxisAngle(UP, pug.rotation.y)));
@@ -629,8 +656,30 @@ export class Farm extends Place {
       .then(() => { if (!story.did.has('lambsHome')) this.#askForLambs(); });
   }
 
+  /** The barn's doors: they swing out on their hinges. While the baby's in there, they rattle now and then. */
+  #barnDoors(dt, time) {
+    this.doors = THREE.MathUtils.damp(this.doors, this.doorsWant, 4, dt);
+    this.peep = (this.peep ?? 6) - dt;
+    if (this.peep < 0) {
+      this.peep = 8 + Math.random() * 5;
+      if (this.puppy.state === 'home' && this.doorsWant === 0 && !this.game.scripted) {
+        this.rattle = 0.5;
+        const loud = Math.max(0.15, this.loudness(BARN.x, BARN.z));
+        this.game.sound.play('thud', { volume: 0.3 * loud, pitch: 1.6 });
+        setTimeout(() => this.game.sound.play('yip', { pitch: 1.8, volume: 0.4 * loud }), 300);
+      }
+    }
+    this.rattle = Math.max(0, (this.rattle ?? 0) - dt);
+    const shake = 0.05 * Math.sin(time * 40) * this.rattle;
+    const [left, right] = this.barnDoors;
+    left.rotation.y = -1.9 * this.doors - shake;
+    right.rotation.y = 1.9 * this.doors + shake;
+  }
+
   update(dt, time) {
     this.clock = time;
+    this.#barnDoors(dt, time);
+    this.puppy.update(dt);
     this.cow.update(dt);
     this.ewe.update(dt);
     for (const lamb of this.lambs) lamb.update(dt);

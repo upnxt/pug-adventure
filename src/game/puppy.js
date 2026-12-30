@@ -91,6 +91,32 @@ export function mailboxDen(box) {
 const ROCKY = new Set(['boulder', 'stone', 'rock']);
 
 /**
+ * Up in the hay, just inside a barn's doorway: `front` is the middle of the
+ * doorway on the ground, and the barn faces +z.
+ */
+export function barnDen(place, front) {
+  const hay = new THREE.Vector3(front.x + 0.15, 0.45, front.z - 0.4);
+  return {
+    stir() {
+      if (Math.random() < 0.3) place.game.fx.crumbs.emit(2, hay.clone().setY(0.7), new THREE.Vector3(0, 1.2, 0), { wild: 1.2, life: 0.6, color: '#f2d27a' });
+    },
+    peek(pug, up) {
+      pug.position.set(hay.x, hay.y - 0.35 + 0.4 * up, hay.z + 0.1 * up);
+      pug.rotation.set(0, -Math.PI / 2, 0); // looking out, at you
+    },
+    get inside() {
+      return hay.clone().setY(0.1);
+    },
+    get before() {
+      return { x: front.x, z: front.z + 1.1 };
+    },
+    tip: 0,
+    arc: 1.5,
+    close() {},
+  };
+}
+
+/**
  * Behind whichever bush, tree or rock it's hiding in this time: the place's
  * `babyNook`, one of its nooks.
  */
