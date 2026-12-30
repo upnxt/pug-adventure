@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadModel } from '../game/models.js';
 import { coat, paint, soil } from './coat.js';
 import { Tickle } from './tickle.js';
 import {
@@ -34,9 +34,8 @@ class Spring {
 }
 
 export async function loadPug(base = './models/') {
-  const loader = new GLTFLoader();
   const [body, head, extras] = await Promise.all(
-    ['body', 'head', 'extras'].map((n) => loader.loadAsync(`${base}${n}.glb`)),
+    ['body', 'head', 'extras'].map((n) => loadModel(`${base}${n}.glb`)),
   );
   return new Pug(body.scene, head.scene, extras.scene);
 }

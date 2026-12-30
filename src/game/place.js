@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadModel } from './models.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPaths } from './paths.js';
 import { Puppy, nookDen } from './puppy.js';
@@ -16,8 +16,7 @@ const SMOOTH = new Set(['balloon', 'balloon_shine']);
 
 /** Every model from every place, by name. */
 export async function loadKit() {
-  const loader = new GLTFLoader();
-  const files = await Promise.all(['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'].map((n) => loader.loadAsync(`./models/${n}.glb`)));
+  const files = await Promise.all(['yard', 'street', 'park', 'shops', 'farm', 'ocean', 'forest', 'home'].map((n) => loadModel(`./models/${n}.glb`)));
   const kit = new THREE.Group();
   for (const { scene } of files) {
     scene.traverse((o) => {
