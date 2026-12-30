@@ -134,6 +134,7 @@ let pursuit = null; // { left, again }: running after the squirrel
 let untouched = 0; // how long since the player did anything
 let dreaming = 0;
 let quiet = 0; // how long since anything happened
+let barking = false, sniffAfterBark = false; // at a plane, and whether a sniff is waiting till it's gone
 let played = false; // whether they've found out how to get about
 
 function setScripted(on) {
@@ -424,6 +425,7 @@ async function eatSnack(kind) {
 }
 
 async function bigSniff() {
+  if (barking) return void (sniffAfterBark = true);
   if (scripted || pug.action?.name === 'bigSniff') return;
   order++;
   game.heading = null;
@@ -462,9 +464,16 @@ async function hatePlane() {
   order++;
   walker.stop();
   hud.think(['plane', 'mad'], 3.4);
+  hud.setSniffable(true); // the button stays: a sniff tapped now happens once it's done barking
+  barking = true;
   await pug.perform('barkAtPlane');
   sound.play('snort'); // and don't come back
+  barking = false;
   setScripted(false);
+  if (sniffAfterBark) {
+    sniffAfterBark = false;
+    bigSniff();
+  }
 }
 
 /** ...but this one is different. */
