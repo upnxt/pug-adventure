@@ -62,8 +62,9 @@ For each one: **not linked to the user's identity**, **not used for tracking**, 
 Nothing else: no contact info, identifiers, location, or user content.
 
 **Support URL / Marketing URL**
-Required: a support URL. The game's web page works, or a simple page with a contact email.
-Required for kids' apps: a privacy policy URL.
+- Support URL: https://upnxt.github.io/pug-adventure/support.html
+- Marketing URL: https://upnxt.github.io/pug-adventure/
+- Privacy policy URL: https://upnxt.github.io/pug-adventure/privacy.html
 
 **In-app purchase**
 - Reference name: All areas
@@ -94,7 +95,12 @@ Kids, Pets, Cute, Exploration, Relaxing (or whichever of these the console offer
 An email address is required. A website is optional.
 
 **Privacy policy**
-A URL is required, especially because the target audience includes children.
+https://upnxt.github.io/pug-adventure/privacy.html
+
+**Graphics** (all in `store/play/`)
+- App icon: `icon-512.png` (512×512)
+- Feature graphic: `feature-1024x500.png` (1024×500)
+- Phone screenshots: `phone-1-yard.png` to `phone-7-home.png` (1080×1920). Upload them in that order.
 
 **Target audience and content** (Policy → App content)
 - Target age groups: "5 and under" and "6–8".
