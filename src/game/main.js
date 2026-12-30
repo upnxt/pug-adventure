@@ -41,6 +41,18 @@ const SUNSHINE = 1.7;
 const AMBIENCE = 0.45; // the same as in stage.js
 const DAYLIGHT = { sky: '#f4f8ff', ground: '#e2d3b8', strength: 1.7 };
 
+// The loading screen's bar follows the models as they arrive, and creeps on in between
+const loading = document.querySelector('#loading');
+const bar = loading?.querySelector('.bar i');
+let loaded = 0.04;
+const showLoaded = (u) => {
+  loaded = Math.max(loaded, Math.min(u, 1));
+  if (bar) bar.style.width = `${(loaded * 100).toFixed(1)}%`;
+  loading?.setAttribute('aria-valuenow', String(Math.round(loaded * 100)));
+};
+THREE.DefaultLoadingManager.onProgress = (_url, done, total) => showLoaded(0.05 + 0.8 * (done / total));
+const creep = setInterval(() => showLoaded(loaded + (0.9 - loaded) * 0.03), 150);
+
 const canvas = document.querySelector('#stage');
 const { renderer, scene, camera, sun, ambient } = createStage(canvas, 11);
 const [kit, pug, blue, yellow] = await Promise.all([loadKit(), loadPug(), loadPug(), loadPug()]);
@@ -960,6 +972,14 @@ renderer.setAnimationLoop((now) => {
   if (pace.frame(took)) resize();
   frame(Math.min(took, 0.05));
 });
+
+// Everything's here and the first picture is on the screen: off comes the loading screen
+clearInterval(creep);
+showLoaded(1);
+drawn().then(() => setTimeout(() => {
+  loading?.classList.add('done');
+  setTimeout(() => loading?.remove(), 600);
+}, 250));
 
 if (import.meta.env.DEV) {
   const { playtest } = await import('./playtest.js');

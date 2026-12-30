@@ -48,7 +48,8 @@ def eye_part(s, r, out, up=0) = sphere(r, segs=48, rings=32) | move(0.249 + out 
 def eye(s) = eye_part(s, 0.0720, 0) | smooth(80) | mat("eye_rim", color=(0.07, 0.045, 0.04), roughness=0.12)
 def iris(s) = eye_part(s, 0.0656, 0.0120) | smooth(80) | mat("iris", color=(0.36, 0.18, 0.09), roughness=0.08)
 def pupil(s) = eye_part(s, 0.0585, 0.0225, 0.0045) | smooth(80) | mat("pupil", color=(0.06, 0.035, 0.03), roughness=0.05)
-def glint(s) = union([blob(0.008, 0.018, 0.019, 0.321, s * 0.166 + 0.018, 0.136), blob(0.006, 0.009, 0.009, 0.328, s * 0.166 - 0.020, 0.088)])
+# The highlights are painted on: a skin a hair outside the pupil, cut to two spots, so they lie on the eye
+def glint(s) = eye_part(s, 0.0597, 0.0225, 0.0045) | intersect(union([blob(0.04, 0.018, 0.019, 0.321, s * 0.166 + 0.018, 0.136), blob(0.04, 0.009, 0.009, 0.328, s * 0.166 - 0.020, 0.088)]))
   | smooth(80) | mat("glint", color=(1, 1, 1), roughness=0.2, emissive=(0.9, 0.9, 0.9))
 eye_L = eye(1) | pivot((0.249, 0.147, 0.106))
 eye_R = eye(-1) | pivot((0.249, -0.147, 0.106))
