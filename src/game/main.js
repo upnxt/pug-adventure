@@ -685,6 +685,33 @@ canvas.addEventListener('pointercancel', () => {
   endPress();
   touch = slide = null;
 });
+// From above, a finger dragged across the ground is followed: lots of kids slide rather than tap
+const DRAG_EVERY = 120; // ms between new places to head for
+function dragTo(e) {
+  if (scripted) return;
+  const now = performance.now();
+  if (now - (press.led ?? 0) < DRAG_EVERY) return;
+  aim(e.clientX, e.clientY);
+  const to = ray.ray.intersectPlane(floor, new THREE.Vector3());
+  if (!to) return;
+  const { minX, maxX, minZ, maxZ } = place.bounds;
+  to.set(THREE.MathUtils.clamp(to.x, minX, maxX), 0, THREE.MathUtils.clamp(to.z, minZ, maxZ));
+  if (press.to && press.to.distanceTo(to) < 0.25) return; // still on its way there
+  press.led = now;
+  press.to = to;
+  walkTo(to);
+}
+canvas.addEventListener('pointermove', (e) => {
+  if (eyes.on || !press || !e.isPrimary || press.on.tap) return;
+  if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 14) return;
+  if (!press.dragging) {
+    press.dragging = press.looking = true; // a slide, not a tap: the finger goes nowhere when it lifts
+    clearTimeout(press.timer); // and no big sniff for a drag that started on the pug
+  }
+  dragTo(e);
+  untouched = 0;
+});
+
 // Through its eyes, dragging looks around
 canvas.addEventListener('pointermove', (e) => {
   if (!eyes.on || !press || !e.isPrimary) return;
