@@ -29,12 +29,39 @@ export class Sound {
     }
     addEventListener('visibilitychange', () => {
       if (document.hidden) this.#s?.ctx.suspend();
-      else if (this.#s) this.#s.ctx.resume();
+      else this.#revive();
     });
+    // Half a swipe home and back again never hides the page, but iOS still cuts the sound off:
+    // coming back to the app is a chance to start it again
+    for (const type of ['focus', 'pageshow']) addEventListener(type, () => this.#revive());
     for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => this.#wake(), { capture: true });
   }
 
+  /** Sound that stopped by itself: ask for it back. */
+  #revive() {
+    const ctx = this.#s?.ctx;
+    if (ctx && !document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+
+  /**
+   * After an interruption iOS can leave the sound stuck for good, however often it's asked to
+   * carry on. Then a new one is made, on a tap (the only time it may start): same tune, same clips.
+   */
+  #restart() {
+    const old = this.#s.ctx;
+    this.#s = this.#music = null;
+    this.#loops = {};
+    old.close().catch(() => {});
+    this.#wake();
+  }
+
   #wake() {
+    if (this.#s && !document.hidden && this.#s.ctx.state !== 'running') {
+      if (this.#s.ctx.state === 'interrupted' || this.#s.stuck) return this.#restart();
+      this.#s.stuck = true; // if this doesn't work, the next tap starts afresh
+      this.#s.ctx.resume().then(() => { if (this.#s) this.#s.stuck = false; }, () => {});
+      return;
+    }
     if (!this.#s) {
       const ctx = new AudioContext();
       this.#master = ctx.createGain();
@@ -51,10 +78,12 @@ export class Sound {
       this.#music.setVolume(this.musicOff ? 0 : SOFT);
       this.#music.play(this.#tune);
       for (const [file, bytes] of Object.entries(this.#files)) {
-        bytes.then((b) => ctx.decodeAudioData(b)).then((clip) => { this.#clips[file] = clip; }, () => {});
+        if (this.#clips[file]) continue; // already decoded, and good for any player
+        bytes.then((b) => ctx.decodeAudioData(b.slice(0))).then((clip) => { this.#clips[file] = clip; }, () => {});
       }
     }
     if (this.#s.ctx.state !== 'running' && !document.hidden) this.#s.ctx.resume();
+    this.#s.ctx.onstatechange = () => { if (this.#s?.ctx.state === 'running') this.#s.stuck = false; };
   }
 
   get ready() {
