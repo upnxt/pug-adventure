@@ -106,29 +106,30 @@ def fur(rx, ry, rz, x, y, z) = sphere(1, segs=22, rings=15) | scale(rx, ry, rz) 
 CAT = (0.50, 0.54, 0.62)
 CAT_DARK = (0.37, 0.40, 0.48)
 CAT_PALE = (0.95, 0.93, 0.90)
-# Deep in the chest, a dip at the waist, round in the haunches. `g` grows it all a little
+# A well-fed cat: a deep chest, a round tummy that hangs a little low, and wide haunches. `g` grows it all a little
 def cat_shape(g) = union([
-  fur(0.19 + g, 0.145 + g, 0.165 + g, 0.17, 0, 0.42),
-  fur(0.25 + g, 0.125 + g, 0.135 + g, -0.02, 0, 0.42),
-  fur(0.165 + g, 0.15 + g, 0.165 + g, -0.2, 0, 0.42),
-  fur(0.12 + g, 0.06 + g, 0.13 + g, -0.215, 0.095, 0.37), fur(0.12 + g, 0.06 + g, 0.13 + g, -0.215, -0.095, 0.37),
-  fur(0.07 + g, 0.04 + g, 0.09 + g, 0.2, 0.09, 0.37), fur(0.07 + g, 0.04 + g, 0.09 + g, 0.2, -0.09, 0.37),
-  fur(0.11 + g, 0.105 + g, 0.12 + g, 0.29, 0, 0.5),
+  fur(0.2 + g, 0.19 + g, 0.18 + g, 0.15, 0, 0.43),
+  fur(0.27 + g, 0.2 + g, 0.17 + g, -0.03, 0, 0.42),
+  fur(0.19 + g, 0.19 + g, 0.18 + g, -0.19, 0, 0.43),
+  fur(0.24 + g, 0.17 + g, 0.12 + g, -0.02, 0, 0.35),
+  fur(0.13 + g, 0.07 + g, 0.13 + g, -0.215, 0.125, 0.38), fur(0.13 + g, 0.07 + g, 0.13 + g, -0.215, -0.125, 0.38),
+  fur(0.08 + g, 0.05 + g, 0.1 + g, 0.19, 0.115, 0.38), fur(0.08 + g, 0.05 + g, 0.1 + g, 0.19, -0.115, 0.38),
+  fur(0.11 + g, 0.11 + g, 0.12 + g, 0.29, 0, 0.5),
 ])
 cat_body = cat_shape(0) | mat("cat", color=CAT, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
-cat_bib = union([fur(0.085, 0.1, 0.13, 0.31, 0, 0.42), fur(0.13, 0.08, 0.05, 0.08, 0, 0.29)]) | mat("cat_pale", color=CAT_PALE, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
+cat_bib = union([fur(0.09, 0.12, 0.13, 0.31, 0, 0.42), fur(0.17, 0.12, 0.05, -0.01, 0, 0.27)]) | mat("cat_pale", color=CAT_PALE, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
 # Stripes are slices of a skin a hair thicker than the body, so they lie flat in the fur
 def cat_band(x, w) = extrude2d([(x - w, 0.64), (x + w, 0.64), (x + w * 0.2, 0.34), (x - w * 0.2, 0.34)], -0.3, 0.3) | rot(90, 0, 0)
 cat_stripes = cat_shape(0.006) | intersect(union([cat_band(-0.27, 0.03), cat_band(-0.17, 0.034), cat_band(-0.07, 0.032), cat_band(0.03, 0.028)])) | mat("cat_dark", color=CAT_DARK, roughness=0.95) | pivot((0, 0, 0.40)) | group("cat")
-# Slim legs, the back ones bent at the hock, on neat white paws
+# Sturdy legs, the back ones bent at the hock, on neat white paws
 def cat_leg(x, y, back) = union([
-  tube([(x, y, 0.36), (x - 0.03 * back + 0.008, y, 0.2), (x + 0.006, y, 0.06)], r=0.04) | mat("cat", color=CAT, roughness=0.95),
-  fur(0.06, 0.044, 0.034, x + 0.03, y, 0.034) | mat("cat_pale", color=CAT_PALE, roughness=0.95),
+  tube([(x, y, 0.36), (x - 0.03 * back + 0.008, y, 0.2), (x + 0.006, y, 0.06)], r=0.048) | mat("cat", color=CAT, roughness=0.95),
+  fur(0.066, 0.052, 0.036, x + 0.03, y, 0.036) | mat("cat_pale", color=CAT_PALE, roughness=0.95),
 ]) | pivot((x, y, 0.33))
-cat_leg_FL = cat_leg(0.20, 0.085, 0) | group("cat")
-cat_leg_FR = cat_leg(0.20, -0.085, 0) | group("cat")
-cat_leg_BL = cat_leg(-0.22, 0.09, 1) | group("cat")
-cat_leg_BR = cat_leg(-0.22, -0.09, 1) | group("cat")
+cat_leg_FL = cat_leg(0.20, 0.105, 0) | group("cat")
+cat_leg_FR = cat_leg(0.20, -0.105, 0) | group("cat")
+cat_leg_BL = cat_leg(-0.22, 0.115, 1) | group("cat")
+cat_leg_BR = cat_leg(-0.22, -0.115, 1) | group("cat")
 # A thick tail curling over at the tip, with dark rings
 def tail_path(r) = tube([(-0.32, 0, 0.45), (-0.44, 0, 0.49), (-0.53, 0.01, 0.59), (-0.57, 0.02, 0.71), (-0.54, 0.03, 0.82), (-0.47, 0.03, 0.86)], r=r)
 def tail_ring(z) = box(0.5, 0.5, 0.035, at=(-0.5, 0, z))
