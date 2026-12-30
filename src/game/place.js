@@ -6,7 +6,10 @@ import { Puppy, nookDen } from './puppy.js';
 
 const GIRTH = 0.36;
 // Scenery there's a lot of, and that never moves once it's been put down
-const STILL = new Set(['wall', 'pillar', 'hedge', 'rails', 'fence', 'pine', 'fern', 'glowcap', 'dock', 'dockpost', 'palm', 'bale', 'boulder', 'stone', 'reeds']);
+const STILL = new Set(['wall', 'pillar', 'hedge', 'rails', 'fence', 'pine', 'fern', 'glowcap', 'dock', 'dockpost', 'palm', 'bale', 'boulder', 'stone', 'reeds',
+  // Never moved, opened or tapped once they're put down, so they can be drawn in one go too
+  'store', 'signboard', 'bunting', 'shop', 'house', 'lamp', 'lighthouse', 'stump', 'bench', 'blanket', 'fridge', 'umbrella', 'towel',
+  'lilypad', 'counter', 'shelf', 'oak', 'bush', 'tree', 'rock']);
 const unseen = new THREE.MeshBasicMaterial({ visible: false });
 // Plain greenery and rocks that aren't in the notebook, but a good sniff turns up a biscuit
 const NOOKS = new Set(['bush', 'hedge', 'pine', 'oak', 'tree', 'palm', 'fern', 'bale', 'boulder', 'stone', 'rock', 'stump', 'reeds']);
@@ -155,8 +158,8 @@ export class Place extends THREE.Group {
     this.updateMatrixWorld(true);
     const here = this.matrixWorld.clone().invert();
     for (const object of this.children.filter((o) => STILL.has(o.name) && !things.has(o))) {
-      object.traverse((o) => {
-        if (!o.isMesh) return;
+      object.traverseVisible((o) => { // a hidden part stays hidden: it's simply left out
+        if (!o.isMesh || !o.material.visible) return;
         const { material: m } = o, key = `${m.name} ${m.color.getHexString()}`;
         if (!groups.has(key)) groups.set(key, { material: m, pieces: [] });
         const piece = new THREE.BufferGeometry();

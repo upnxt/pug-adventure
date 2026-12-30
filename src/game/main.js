@@ -132,6 +132,7 @@ let scripted = false; // some moments play out by themselves
 let errand = false; // on its way to something, or busy with it
 let pursuit = null; // { left, again }: running after the squirrel
 let untouched = 0; // how long since the player did anything
+let lastTouch = performance.now(); // and when that was, by the clock
 let dreaming = 0;
 let quiet = 0; // how long since anything happened
 let barking = false, sniffAfterBark = false; // at a plane, and whether a sniff is waiting till it's gone
@@ -587,6 +588,7 @@ const endPress = () => {
 for (const type of ['pointerdown', 'keydown']) {
   addEventListener(type, () => {
     untouched = 0;
+    lastTouch = performance.now();
     if (pug.asleep) hud.hush();
     pug.wake();
   }, { capture: true });
@@ -944,6 +946,8 @@ function seeThroughEyes(on) {
 }
 
 let time = 0;
+let shaded = 0, shadedIn = null;
+renderer.shadowMap.autoUpdate = false;
 function frame(dt) {
   time += dt;
   keepChasing(dt);
@@ -999,17 +1003,34 @@ function frame(dt) {
   ambient.intensity = daylight * light;
   sun.intensity = SUNSHINE * light;
   scene.environmentIntensity = AMBIENCE * light;
-  sun.target.position.copy(eye);
-  sun.position.set(...place.sun.from).add(eye);
+  // Shadows are most of the drawing, and from one frame to the next they hardly change: they're
+  // redrawn every other frame. The sun only moves on those frames, so the old shadows still fit
+  if (++shaded % 2 === 0 || eyes.on || shadedIn !== place) {
+    sun.target.position.copy(eye);
+    sun.position.set(...place.sun.from).add(eye);
+    renderer.shadowMap.needsUpdate = true;
+    shadedIn = place;
+  }
   teach();
   hud.update(dt, toScreen);
   renderer.render(scene, eyes.on ? eyes.camera : camera);
 }
 
 const timer = new THREE.Timer();
+const DOZING = 12000; // ms asleep and untouched before the game slows to half speed
+let owed = 0, skip = false;
 renderer.setAnimationLoop((now) => {
   timer.update(now);
   const took = timer.getDelta();
+  // Fast asleep and nobody playing: every other frame is enough, which saves the battery
+  if (pug.asleep && now - lastTouch > DOZING) {
+    owed += took;
+    if ((skip = !skip)) return;
+    frame(Math.min(owed, 0.05));
+    owed = 0;
+    return;
+  }
+  owed = 0;
   if (pace.frame(took)) resize();
   frame(Math.min(took, 0.05));
 });
