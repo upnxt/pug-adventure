@@ -2,7 +2,7 @@
 # thing in its own group around its own origin, +X forward, Z up, pug ~1 unit long.
 # Placement is in src/game/street.js.
 def slab(sx, sy, sz, x, y, z0) = box(sx, sy, sz, at=(x, y, z0 + sz / 2))
-def chunk(rx, ry, rz, x, y, z) = sphere(1, segs=12, rings=8) | scale(rx, ry, rz) | move(x, y, z)
+def chunk(rx, ry, rz, x, y, z) = sphere(1, segs=20, rings=14) | scale(rx, ry, rz) | move(x, y, z)
 
 # --- A house front, facing +X, 5.6 wide. The game recolours it for each neighbour ---
 home_wall = union([slab(1.6, 5.6, 4.0, -0.8, 0, 0), extrude2d([(-2.8, 0), (2.8, 0), (0, 2.0)], -1.6, 0) | rot(90, 0, 90) | move(0, 0, 3.98)])
@@ -15,17 +15,17 @@ home_door = slab(0.16, 1.5, 2.9, 0.04, 1.35, 0.34) | mat("door", color=(0.93, 0.
 home_trim = union([
   slab(0.2, 0.16, 3.05, 0.06, 0.52, 0.34), slab(0.2, 0.16, 3.05, 0.06, 2.18, 0.34), slab(0.22, 1.9, 0.18, 0.07, 1.35, 3.24),
   slab(0.2, 2.1, 0.16, 0.06, -1.25, 3.2), slab(0.28, 2.2, 0.16, 0.1, -1.25, 1.5), slab(0.2, 0.15, 1.7, 0.06, -2.2, 1.58), slab(0.2, 0.15, 1.7, 0.06, -0.3, 1.58),
-  slab(0.14, 0.09, 1.65, 0.06, -1.25, 1.6), cyl(0.5, 0.16, segs=12, axis="x", at=(0.04, 0, 4.75))
+  slab(0.14, 0.09, 1.65, 0.06, -1.25, 1.6), cyl(0.5, 0.16, segs=20, axis="x", at=(0.04, 0, 4.75))
 ]) | mat("trim", color=(1.0, 0.98, 0.94), roughness=0.9) | group("home")
-home_glass = union([slab(0.1, 1.8, 1.65, 0.02, -1.25, 1.6), cyl(0.37, 0.1, segs=12, axis="x", at=(0.1, 0, 4.75))]) | mat("glass", color=(0.55, 0.76, 0.84), roughness=0.3) | group("home")
+home_glass = union([slab(0.1, 1.8, 1.65, 0.02, -1.25, 1.6), cyl(0.37, 0.1, segs=20, axis="x", at=(0.1, 0, 4.75))]) | mat("glass", color=(0.55, 0.76, 0.84), roughness=0.3) | group("home")
 home_step = slab(1.0, 2.2, 0.16, 0.5, 1.35, 0) | mat("step", color=(0.76, 0.72, 0.69), roughness=1) | group("home")
-home_knob = icosphere(0.075, subdiv=1) | move(0.17, 0.85, 1.8) | mat("brass", color=(0.95, 0.75, 0.3), roughness=0.4) | group("home")
+home_knob = icosphere(0.075, subdiv=2) | move(0.17, 0.85, 1.8) | mat("brass", color=(0.95, 0.75, 0.3), roughness=0.4) | group("home")
 mat_rug = box(0.6, 1.1, 0.04, at=(0, 0, 0.02)) | mat("rug", color=(0.63, 0.45, 0.34), roughness=1) | group("doormat")
 mat_stripe = union([box(0.07, 0.98, 0.012, at=(0.2, 0, 0.044)), box(0.07, 0.98, 0.012, at=(-0.2, 0, 0.044))]) | mat("rug_line", color=(0.88, 0.76, 0.58), roughness=1) | group("doormat")
 
 # --- Car, nose towards +X ---
 # A round tyre: a drum with rolled shoulders, and a hub with a cap
-def tire(r, w, x, y) = union([cyl(r, w - 0.12, segs=32, axis="y", at=(x, y, r)), torus(r - 0.06, 0.06, segs=32, rings=10) | rot(90, 0, 0) | move(x, y + w / 2 - 0.06, r), torus(r - 0.06, 0.06, segs=32, rings=10) | rot(90, 0, 0) | move(x, y - w / 2 + 0.06, r)])
+def tire(r, w, x, y) = union([cyl(r, w - 0.12, segs=32, axis="y", at=(x, y, r)), torus(r - 0.06, 0.06, segs=32, rings=22) | rot(90, 0, 0) | move(x, y + w / 2 - 0.06, r), torus(r - 0.06, 0.06, segs=32, rings=22) | rot(90, 0, 0) | move(x, y - w / 2 + 0.06, r)])
 def hub(r, w, x, y) = union([cyl(r, w + 0.02, segs=24, axis="y", at=(x, y, r * 2.1)), sphere(r * 0.45, segs=14, rings=10) | scale(1, 1.4, 1) | move(x, y, r * 2.1)])
 car_body = union([box(3.9, 1.9, 0.62, at=(0, 0, 0.72)) | bevel(top_rim, 0.14), box(2.0, 1.66, 0.72, at=(-0.35, 0, 1.36)) | bevel(top_rim, 0.2)])
   | mat("car", color=(0.96, 0.62, 0.42), roughness=0.45) | group("car")
@@ -34,30 +34,30 @@ car_glass = union([box(0.06, 1.36, 0.44, at=(0.64, 0, 1.34)), box(0.06, 1.36, 0.
 car_wheels = union([tire(0.4, 0.3, x, y) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("tyre", color=(0.24, 0.23, 0.26), roughness=0.9) | group("car")
 car_hubs = union([hub(0.19, 0.3, x, y) for (x, y) in [(1.2, 0.86), (1.2, -0.86), (-1.2, 0.86), (-1.2, -0.86)]]) | mat("hub", color=(0.90, 0.88, 0.84), roughness=0.5) | group("car")
 car_bumper = union([box(0.16, 1.94, 0.18, at=(1.96, 0, 0.5)), box(0.16, 1.94, 0.18, at=(-1.96, 0, 0.5)), box(0.06, 0.7, 0.16, at=(1.95, 0, 0.8))]) | mat("bumper", color=(0.86, 0.84, 0.82), roughness=0.5) | group("car")
-car_lamps = union([cyl(0.15, 0.08, segs=10, axis="x", at=(1.95, 0.66, 0.84)), cyl(0.15, 0.08, segs=10, axis="x", at=(1.95, -0.66, 0.84))]) | mat("lamp", color=(1.0, 0.95, 0.75), roughness=0.3) | group("car")
+car_lamps = union([cyl(0.15, 0.08, segs=20, axis="x", at=(1.95, 0.66, 0.84)), cyl(0.15, 0.08, segs=20, axis="x", at=(1.95, -0.66, 0.84))]) | mat("lamp", color=(1.0, 0.95, 0.75), roughness=0.3) | group("car")
 
 # --- Street furniture ---
 mailbox_post = union([slab(0.16, 0.16, 1.15, 0, 0, 0), slab(0.5, 0.2, 0.08, 0.05, 0, 1.1)]) | mat("post", color=(0.70, 0.54, 0.42), roughness=1) | group("mailbox")
 # Hollow, with a door at the front that swings down. Somebody lives in there.
-def mail_shape(r, z0, len, x) = union([box(len, 2 * r, 1.47 - z0, at=(x, 0, (1.47 + z0) / 2)), cyl(r, len, segs=12, axis="x", at=(x, 0, 1.47))])
+def mail_shape(r, z0, len, x) = union([box(len, 2 * r, 1.47 - z0, at=(x, 0, (1.47 + z0) / 2)), cyl(r, len, segs=20, axis="x", at=(x, 0, 1.47))])
 mailbox_box = mail_shape(0.23, 1.17, 0.86, 0.05) | cut(mail_shape(0.2, 1.2, 1.0, 0.16)) | mat("mailbox", color=(0.36, 0.55, 0.74), roughness=0.6) | group("mailbox")
 mailbox_lining = mail_shape(0.2, 1.2, 0.8, 0.06) | cut(mail_shape(0.185, 1.215, 1.0, 0.18)) | mat("mailbox_dark", color=(0.17, 0.24, 0.35), roughness=1) | group("mailbox")
 mailbox_door = union([mail_shape(0.24, 1.16, 0.04, 0.5), box(0.06, 0.12, 0.05, at=(0.54, 0, 1.6))]) | mat("mailbox_lid", color=(0.45, 0.65, 0.83), roughness=0.6) | pivot((0.48, 0, 1.17)) | group("mailbox")
 mailbox_flag = union([box(0.05, 0.03, 0.36, at=(-0.1, 0.25, 1.6)), box(0.2, 0.03, 0.13, at=(-0.02, 0.25, 1.74))]) | mat("flag", color=(0.87, 0.30, 0.27), roughness=0.6) | group("mailbox")
 
-hydrant_red = union([cyl(0.27, 0.1, segs=10, at=(0, 0, 0.05)), cyl(0.19, 0.72, segs=10, at=(0, 0, 0.42)), cyl(0.235, 0.08, segs=10, at=(0, 0, 0.76)), chunk(0.2, 0.2, 0.17, 0, 0, 0.8)])
+hydrant_red = union([cyl(0.27, 0.1, segs=20, at=(0, 0, 0.05)), cyl(0.19, 0.72, segs=20, at=(0, 0, 0.42)), cyl(0.235, 0.08, segs=20, at=(0, 0, 0.76)), chunk(0.2, 0.2, 0.17, 0, 0, 0.8)])
   | mat("hydrant", color=(0.87, 0.31, 0.27), roughness=0.6) | group("hydrant")
-hydrant_caps = union([cyl(0.1, 0.62, segs=8, axis="y", at=(0, 0, 0.52)), cyl(0.095, 0.12, segs=8, axis="x", at=(0.18, 0, 0.5)), cyl(0.055, 0.1, segs=6, at=(0, 0, 1.0))]) | mat("cap", color=(0.96, 0.86, 0.66), roughness=0.6) | group("hydrant")
-hydrant_hole = cyl(0.07, 0.01, segs=8, axis="x", at=(0.242, 0, 0.5)) | mat("drain_dark", color=(0.17, 0.17, 0.20), roughness=1) | group("hydrant")
+hydrant_caps = union([cyl(0.1, 0.62, segs=16, axis="y", at=(0, 0, 0.52)), cyl(0.095, 0.12, segs=16, axis="x", at=(0.18, 0, 0.5)), cyl(0.055, 0.1, segs=16, at=(0, 0, 1.0))]) | mat("cap", color=(0.96, 0.86, 0.66), roughness=0.6) | group("hydrant")
+hydrant_hole = cyl(0.07, 0.01, segs=16, axis="x", at=(0.242, 0, 0.5)) | mat("drain_dark", color=(0.17, 0.17, 0.20), roughness=1) | group("hydrant")
 # This one comes off. Its middle is where it pivots
-hydrant_plug = union([cyl(0.118, 0.07, segs=8, axis="x", at=(0.265, 0, 0.5)), cyl(0.045, 0.06, segs=6, axis="x", at=(0.32, 0, 0.5))]) | mat("cap", color=(0.96, 0.86, 0.66), roughness=0.6) | pivot((0.28, 0, 0.5)) | group("hydrant")
+hydrant_plug = union([cyl(0.118, 0.07, segs=16, axis="x", at=(0.265, 0, 0.5)), cyl(0.045, 0.06, segs=16, axis="x", at=(0.32, 0, 0.5))]) | mat("cap", color=(0.96, 0.86, 0.66), roughness=0.6) | pivot((0.28, 0, 0.5)) | group("hydrant")
 
 drain_frame = box(1.2, 0.62, 0.03, at=(0, 0, 0.015)) | mat("drain_dark", color=(0.17, 0.17, 0.20), roughness=1) | group("drain")
 drain_bars = union([box(0.07, 0.6, 0.03, at=(-0.5 + 0.167 * i, 0, 0.037)) for i in range(7)]) | mat("drain_bar", color=(0.43, 0.43, 0.47), roughness=0.8) | group("drain")
 
-lamp_post = union([cyl(0.2, 0.2, segs=8, at=(0, 0, 0.1)), cone(0.085, 0.055, 4.4, segs=8, at=(0, 0, 2.3)), box(0.8, 0.09, 0.09, at=(0.34, 0, 4.48))]) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("lamp")
-lamp_shade = cone(0.3, 0.12, 0.24, segs=8, at=(0.66, 0, 4.36)) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("lamp")
-lamp_bulb = icosphere(0.15, subdiv=1) | move(0.66, 0, 4.2) | mat("bulb", color=(1.0, 0.94, 0.74), roughness=0.4) | group("lamp")
+lamp_post = union([cyl(0.2, 0.2, segs=16, at=(0, 0, 0.1)), cone(0.085, 0.055, 4.4, segs=16, at=(0, 0, 2.3)), box(0.8, 0.09, 0.09, at=(0.34, 0, 4.48))]) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("lamp")
+lamp_shade = cone(0.3, 0.12, 0.24, segs=16, at=(0.66, 0, 4.36)) | mat("iron", color=(0.33, 0.41, 0.43), roughness=0.8) | group("lamp")
+lamp_bulb = icosphere(0.15, subdiv=2) | move(0.66, 0, 4.2) | mat("bulb", color=(1.0, 0.94, 0.74), roughness=0.4) | group("lamp")
 
 wall_brick = box(1.0, 0.34, 1.55, at=(0, 0, 0.775)) | mat("brick", color=(0.79, 0.51, 0.42), roughness=1) | group("wall")
 wall_lines = union([box(1.0, 0.37, 0.035, at=(0, 0, 0.32 + 0.31 * i)) for i in range(4)]) | mat("mortar", color=(0.88, 0.68, 0.58), roughness=1) | group("wall")
@@ -70,21 +70,21 @@ gate_planks = union([box(0.29, 0.08, 1.62, at=(0.17 + 0.31 * i, 0, 0.91)) for i 
 gate_rails = union([box(1.54, 0.07, 0.15, at=(0.79, 0.06, 0.42)), box(1.54, 0.07, 0.15, at=(0.79, 0.06, 1.36))]) | mat("gate_dark", color=(0.32, 0.50, 0.42), roughness=0.95) | group("gate")
 
 # --- The fish plot ---
-bin_can = union([cone(0.36, 0.42, 1.2, segs=12, at=(0, 0, 0.6)), torus(0.42, 0.035, segs=12, rings=6) | move(0, 0, 1.19), torus(0.39, 0.025, segs=12, rings=6) | move(0, 0, 0.55)])
+bin_can = union([cone(0.36, 0.42, 1.2, segs=20, at=(0, 0, 0.6)), torus(0.42, 0.035, segs=20, rings=14) | move(0, 0, 1.19), torus(0.39, 0.025, segs=20, rings=14) | move(0, 0, 0.55)])
   | mat("bin", color=(0.60, 0.66, 0.70), roughness=0.6) | group("bin")
-bin_lid = union([cone(0.46, 0.34, 0.15, segs=12, at=(0, 0, 1.29)), box(0.24, 0.07, 0.09, at=(0, 0, 1.4))]) | mat("bin_lid", color=(0.50, 0.56, 0.61), roughness=0.6) | pivot((0, 0, 1.21)) | group("bin")
+bin_lid = union([cone(0.46, 0.34, 0.15, segs=20, at=(0, 0, 1.29)), box(0.24, 0.07, 0.09, at=(0, 0, 1.4))]) | mat("bin_lid", color=(0.50, 0.56, 0.61), roughness=0.6) | pivot((0, 0, 1.21)) | group("bin")
 # Food comes in stages, _bite0 (whole) onwards. The game shows one at a time.
 _fish = union([
   chunk(0.27, 0.075, 0.12, 0, 0, 0.09),
   extrude2d([(-0.22, 0.0), (-0.42, 0.13), (-0.37, 0), (-0.42, -0.13)], -0.025, 0.025) | rot(90, 0, 0) | move(0, 0, 0.09)
 ]) | mat("fish", color=(0.50, 0.68, 0.80), roughness=0.4)
-def nibble(x, z) = union([sphere(0.062, segs=10, rings=7) | scale(1, 2, 1) | move(x - 0.055, 0, z), sphere(0.062, segs=10, rings=7) | scale(1, 2, 1) | move(x + 0.055, 0, z)]) | mat("fish_in", color=(0.97, 0.78, 0.72), roughness=0.7)
+def nibble(x, z) = union([sphere(0.062, segs=20, rings=14) | scale(1, 2, 1) | move(x - 0.055, 0, z), sphere(0.062, segs=20, rings=14) | scale(1, 2, 1) | move(x + 0.055, 0, z)]) | mat("fish_in", color=(0.97, 0.78, 0.72), roughness=0.7)
 fish_bite0 = _fish | group("fish")
 fish_bite1 = _fish | cut(nibble(-0.03, 0.20)) | group("fish")
 fish_bite2 = _fish | cut(nibble(-0.03, 0.17)) | cut(nibble(-0.05, -0.01)) | group("fish")
 # All that's left: head, backbone, ribs and tail
 _bones = union([
-  cyl(0.02, 0.44, segs=6, axis="x", at=(-0.06, 0, 0.09)),
+  cyl(0.02, 0.44, segs=16, axis="x", at=(-0.06, 0, 0.09)),
   box(0.03, 0.034, 0.20, at=(0.05, 0, 0.09)), box(0.03, 0.034, 0.17, at=(-0.03, 0, 0.09)), box(0.03, 0.034, 0.13, at=(-0.11, 0, 0.09)), box(0.03, 0.034, 0.09, at=(-0.18, 0, 0.09))
 ]) | mat("bone", color=(1.0, 0.99, 0.96), roughness=0.7)
 fish_bite3 = union([
@@ -92,7 +92,7 @@ fish_bite3 = union([
   _fish | intersect(box(0.3, 0.4, 0.4, at=(-0.37, 0, 0.1))),
   _bones
 ]) | group("fish")
-fish_eye = union([icosphere(0.02, subdiv=1) | move(0.17, 0.062, 0.12), icosphere(0.02, subdiv=1) | move(0.17, -0.062, 0.12)]) | mat("fish_eye", color=(0.08, 0.08, 0.1), roughness=0.2) | group("fish")
+fish_eye = union([icosphere(0.02, subdiv=2) | move(0.17, 0.062, 0.12), icosphere(0.02, subdiv=2) | move(0.17, -0.062, 0.12)]) | mat("fish_eye", color=(0.08, 0.08, 0.1), roughness=0.2) | group("fish")
 
 board_deck = union([box(1.06, 0.48, 0.05, at=(0, 0, 0.17)), box(0.2, 0.48, 0.05) | rot(0, -24, 0) | move(0.6, 0, 0.205), box(0.2, 0.48, 0.05) | rot(0, 24, 0) | move(-0.6, 0, 0.205)])
   | mat("deck", color=(0.90, 0.40, 0.45), roughness=0.7) | group("skateboard")
@@ -151,12 +151,12 @@ cat_nose = fur(0.016, 0.022, 0.013, 0.566, 0, 0.607) | mat("cat_nose", color=(0.
 cat_eyes = union([sphere(0.047, segs=16, rings=12) | move(0.494, 0.083, 0.662), sphere(0.047, segs=16, rings=12) | move(0.494, -0.083, 0.662)]) | mat("cat_eye", color=(0.93, 0.80, 0.34), roughness=0.1) | pivot((0.28, 0, 0.52)) | group("cat")
 cat_pupils = union([chunk(0.013, 0.024, 0.034, 0.5365, 0.088, 0.658), chunk(0.013, 0.024, 0.034, 0.5365, -0.088, 0.658)]) | mat("cat_pupil", color=(0.08, 0.07, 0.08), roughness=0.1) | pivot((0.28, 0, 0.52)) | group("cat")
 # Flat heavy lids, tipped in: deeply unimpressed
-def cat_lid(s) = sphere(0.052, segs=12, rings=8) | cut(box(0.2, 0.2, 0.2) | rot(s * 20, 0, 0) | move(0, 0, -0.092)) | move(0.494, s * 0.083, 0.662)
+def cat_lid(s) = sphere(0.052, segs=20, rings=14) | cut(box(0.2, 0.2, 0.2) | rot(s * 20, 0, 0) | move(0, 0, -0.092)) | move(0.494, s * 0.083, 0.662)
 cat_lids = union([cat_lid(1), cat_lid(-1)]) | mat("cat_dark", color=CAT_DARK, roughness=0.95) | pivot((0.28, 0, 0.52)) | group("cat")
 # Neat pointed ears, pink inside
 def cat_ear(s) = union([
-  cone(0.068, 0.008, 0.12, segs=10) | scale(1, 1, 1) | mat("cat", color=CAT, roughness=0.95),
-  cone(0.04, 0.004, 0.08, segs=10) | move(0.022, 0, 0.0) | mat("cat_inner", color=(0.93, 0.66, 0.66), roughness=0.9),
+  cone(0.068, 0.008, 0.12, segs=20) | scale(1, 1, 1) | mat("cat", color=CAT, roughness=0.95),
+  cone(0.04, 0.004, 0.08, segs=20) | move(0.022, 0, 0.0) | mat("cat_inner", color=(0.93, 0.66, 0.66), roughness=0.9),
 ]) | rot(s * -14, -8, 0) | move(0.37, s * 0.1, 0.84) | pivot((0.36, s * 0.09, 0.78))
 cat_ear_L = cat_ear(1) | group("cat")
 cat_ear_R = cat_ear(-1) | group("cat")
@@ -168,23 +168,21 @@ squirrel_fur = union([
   fur(0.15, 0.12, 0.19, 0, 0, 0.25), fur(0.13, 0.085, 0.12, -0.02, 0.06, 0.13), fur(0.13, 0.085, 0.12, -0.02, -0.06, 0.13),
   fur(0.115, 0.1, 0.1, 0.08, 0, 0.5), fur(0.065, 0.06, 0.055, 0.165, 0, 0.475),
   fur(0.035, 0.03, 0.06, 0.07, 0.07, 0.6) | rot(0, 0, 0), fur(0.035, 0.03, 0.06, 0.07, -0.07, 0.6),
-  cone(0.03, 0.003, 0.07, segs=12, at=(0.07, 0.072, 0.67)), cone(0.03, 0.003, 0.07, segs=12, at=(0.07, -0.072, 0.67)),
+  cone(0.03, 0.003, 0.07, segs=20, at=(0.07, 0.072, 0.67)), cone(0.03, 0.003, 0.07, segs=20, at=(0.07, -0.072, 0.67)),
   fur(0.1, 0.045, 0.035, 0.1, 0.08, 0.035), fur(0.1, 0.045, 0.035, 0.1, -0.08, 0.035),
   fur(0.035, 0.028, 0.05, 0.16, 0.045, 0.33), fur(0.035, 0.028, 0.05, 0.16, -0.045, 0.33),
 ]) | mat("squirrel", color=SQ, roughness=0.95) | group("squirrel")
 # A big bushy tail, fluffing out towards the tip
-def tail_puff(x, z, r) = fur(r, r * 0.8, r, x, 0, z)
-squirrel_tail = union([
-  tube([(-0.12, 0, 0.12), (-0.27, 0, 0.22), (-0.31, 0, 0.42), (-0.25, 0, 0.60), (-0.33, 0, 0.72)], r=0.085),
-  tail_puff(-0.2, 0.16, 0.1), tail_puff(-0.29, 0.3, 0.115), tail_puff(-0.3, 0.45, 0.125), tail_puff(-0.27, 0.59, 0.13), tail_puff(-0.32, 0.71, 0.115),
-]) | mat("squirrel_tail", color=(0.85, 0.57, 0.38), roughness=0.95) | group("squirrel")
+# A big bushy tail: fourteen puffs up an S, swelling and then curling over, so it's one smooth plume
+def sq_u(k) = k / 13
+squirrel_tail = union([fur(0.075 + 0.06 * sin(pi * sq_u(k) * 0.85), (0.075 + 0.06 * sin(pi * sq_u(k) * 0.85)) * 0.8, 0.075 + 0.06 * sin(pi * sq_u(k) * 0.85), -0.13 - 0.17 * sin(pi * sq_u(k) * 0.8) - 0.05 * sq_u(k), 0, 0.12 + 0.62 * sq_u(k)) for k in range(14)]) | mat("squirrel_tail", color=(0.85, 0.57, 0.38), roughness=0.95) | group("squirrel")
 squirrel_tum = union([fur(0.09, 0.09, 0.14, 0.095, 0, 0.23), fur(0.05, 0.06, 0.045, 0.19, 0, 0.455)]) | mat("squirrel_tum", color=(0.97, 0.88, 0.76), roughness=0.95) | group("squirrel")
-squirrel_eyes = union([sphere(0.024, segs=12, rings=9) | move(0.17, 0.065, 0.53), sphere(0.024, segs=12, rings=9) | move(0.17, -0.065, 0.53), sphere(0.017, segs=12, rings=9) | move(0.232, 0, 0.485)]) | mat("squirrel_eye", color=(0.10, 0.07, 0.06), roughness=0.2) | group("squirrel")
+squirrel_eyes = union([sphere(0.024, segs=20, rings=14) | move(0.17, 0.065, 0.53), sphere(0.024, segs=20, rings=14) | move(0.17, -0.065, 0.53), sphere(0.017, segs=20, rings=14) | move(0.232, 0, 0.485)]) | mat("squirrel_eye", color=(0.10, 0.07, 0.06), roughness=0.2) | group("squirrel")
 
 # --- Skateboarding gear. Origin is the pug's head's origin (see head.sculta) ---
 # A proper skate helmet: deep and round, down over the forehead and right round the back,
 # a dark trim at the edge, air holes on top, and a strap under the chin
-def hdome(g) = sphere(1, segs=24, rings=16) | scale(0.292 + g, 0.308 + g, 0.33 + g) | move(0.07, 0, 0.165)
+def hdome(g) = sphere(1, segs=24, rings=17) | scale(0.292 + g, 0.308 + g, 0.33 + g) | move(0.07, 0, 0.165)
 _low = box(1.4, 1.4, 1, at=(0.07, 0, -0.5 + 0.19)) | rot(0, -13, 0)
 helmet_shell = hdome(0) | cut(_low) | mat("helmet", color=(0.16, 0.68, 0.72), roughness=0.3) | group("helmet")
 helmet_rim = hdome(0.016) | cut(_low) | cut(box(1.4, 1.4, 1, at=(0.07, 0, 0.5 + 0.232)) | rot(0, -13, 0)) | mat("helmet_dark", color=(0.16, 0.18, 0.24), roughness=0.6) | group("helmet")
