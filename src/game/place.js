@@ -246,7 +246,7 @@ export class Place extends THREE.Group {
     n.full = false;
     this.game.sound.play('rustle');
     this.game.fx.leaves.emit(10, new THREE.Vector3(n.x, n.top * 0.8, n.z), new THREE.Vector3(0, 1.2, 0), { wild: 1.6, life: 0.7, color: '#6fae55' });
-    popTreat(new THREE.Vector3(n.x, n.top * 0.8, n.z));
+    popTreat(new THREE.Vector3(n.x, n.top * 0.8, n.z), 'treat', n.r);
     pug.excite(0.3);
   }
 

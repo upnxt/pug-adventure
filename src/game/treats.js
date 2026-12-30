@@ -44,14 +44,15 @@ export class Treats extends THREE.Group {
   }
 
   /** Out of a bush it hops, to land close by on the pug's side. */
-  pop(from, place, kind = 'treat') {
+  pop(from, place, kind = 'treat', clear = 0) {
     const { pug } = this;
     const toward = Math.atan2(pug.position.z - from.z, pug.position.x - from.x);
     let to = null;
     for (let i = 0; i < 30 && !to; i++) {
-      const a = toward + (Math.random() - 0.5) * (1 + i * 0.12), r = 0.9 + Math.random() * 0.6;
+      const a = toward + (Math.random() - 0.5) * (1 + i * 0.12), r = Math.max(0.9, clear + 0.55) + Math.random() * 0.5; // out past the leaves
       const x = from.x + Math.cos(a) * r, z = from.z + Math.sin(a) * r;
-      if (place.paths.free(x, z)) to = new THREE.Vector3(x, place.surfaceAt(x, z) + 0.02, z);
+      const clearOfPug = i > 20 || Math.hypot(x - pug.position.x, z - pug.position.z) > 0.8; // not under his feet
+      if (clearOfPug && place.paths.free(x, z)) to = new THREE.Vector3(x, place.surfaceAt(x, z) + 0.02, z);
     }
     to ??= pug.position.clone().setY(place.surfaceAt(pug.position.x, pug.position.z) + 0.02);
     this.#add(from, to, 0.9, kind);

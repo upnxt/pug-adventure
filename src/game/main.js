@@ -97,7 +97,7 @@ const game = {
     return Promise.race([pug.faceTo(Math.atan2(-Math.cos(toward), Math.sin(toward))), new Promise((ok) => setTimeout(ok, 2500))]);
   },
   askForTrick: (who, done) => askForTrick(who, done),
-  school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind) => treats.pop(at, place, kind), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
+  school, collect: (kind, at) => collect(kind, at), popTreat: (at, kind, clear) => treats.pop(at, place, kind, clear), pug, babies, walker, story, hud, sound, fx, found, celebrate, showTrail, setScripted, enter, finish: () => hud.ending(story), get scripted() { return scripted; } };
 const places = { yard: new Yard(kit, game), street: new Street(kit, game), park: new Park(kit, game), shops: new Shops(kit, game), farm: new Farm(kit, game), ocean: new Ocean(kit, game), forest: new Forest(kit, game), home: new Home(kit, game) };
 for (const p of Object.values(places)) p.bake();
 // Past the street, one of the babies is hiding somewhere in each place
@@ -558,6 +558,11 @@ function aim(x, y) {
 function under(e) {
   aim(e.clientX, e.clientY);
   const [hit] = ray.intersectObjects([pugHit, ...treats.hits, ...place.tappable], false);
+  // A snack half hidden by its bush, or by the pug's bottom, is still the snack. Over the pug
+  // it only wins when the tap is right on it, so patting him beside one still works
+  const [snack] = hit && !hit.object.userData.onTap ? ray.intersectObjects(treats.hits, false) : [];
+  const onIt = snack && ray.ray.distanceToPoint(snack.object.getWorldPosition(new THREE.Vector3())) < 0.35;
+  if (snack && (hit.object !== pugHit || onIt)) return { tap: snack.object.userData.onTap };
   if (hit?.object.userData.onTap) return { tap: hit.object.userData.onTap };
   if (hit) return hit.object === pugHit ? { pug: true } : { thing: hit.object.userData.thing };
   const ground = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
