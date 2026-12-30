@@ -64,6 +64,20 @@ export class Hud {
     $('ending-cake').src = pictures.partycake;
     $('sniff').addEventListener('click', onSniff);
     $('again').addEventListener('click', () => $('ending').close());
+    // A tap on the dimmed screen around any popup closes it, the same as its "not now":
+    // small fingers find the popups by accident and don't know which button gets them out
+    for (const dialog of document.querySelectorAll('dialog')) {
+      let outside = false;
+      const away = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      dialog.addEventListener('pointerdown', (e) => { outside = e.target === dialog && away(e); });
+      dialog.addEventListener('click', (e) => {
+        if (outside && e.target === dialog && away(e)) dialog.close();
+        outside = false;
+      });
+    }
     // Starting over always asks first: small fingers press everything
     $('restart-pug').src = pictures.pug;
     $('restart-home').src = pictures.home;
