@@ -92,7 +92,8 @@ Game → Educational, or Casual.
 Kids, Pets, Cute, Exploration, Relaxing (or whichever of these the console offers).
 
 **Contact details**
-An email address is required. A website is optional.
+- Email: clinton@blindsignals.io
+- Website: https://upnxt.github.io/pug-adventure/
 
 **Privacy policy**
 https://upnxt.github.io/pug-adventure/privacy.html
